@@ -29,7 +29,6 @@
       <a href="parent.html">دخول الأهل</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
-      <a href="dashboard.html">لوحة الإدارة</a>
     </nav>
   </div>
 </header>
@@ -38,7 +37,7 @@
   <div class="page-head">
     <div>
       <h1>تسجيل طفل جديد</h1>
-      <p class="sub">املأ البيانات مرة واحدة، ورقم المتابعة بيظهرلك في الآخر.</p>
+      <p class="sub">املأ البيانات مرة واحدة، وفي الآخر بيبقى لطفلك حساب تدخل بيه على طول.</p>
     </div>
   </div>
 
@@ -50,7 +49,7 @@
 
     <div class="notice info" data-cloud-only hidden>
       <span class="ico" aria-hidden="true"><span data-icon="info"></span></span>
-      <div>البيانات بتروح للحضانة على طول. احفظ رقم المتابعة، وتقدر تفتح حساب طفلك من أي جهاز بيه.</div>
+      <div>البيانات بتروح للحضانة على طول، وحساب طفلك بتفتحه من أي جهاز بالإيميل والباسورد اللي هتختارهم تحت.</div>
     </div>
 
     <form class="form-card" id="regForm" novalidate>
@@ -153,7 +152,7 @@
         <div class="field">
           <label for="phone">رقم الموبايل <span class="req">*</span></label>
           <input type="tel" id="phone" name="phone" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx">
-          <div class="hint">الرقم ده هو اللي هتدخل بيه على حساب الأهل.</div>
+          <div class="hint">رقم للتواصل مع الحضانة، وحساب الأهل بيتعمل بالإيميل تحت.</div>
           <div class="error-msg" role="alert"></div>
         </div>
 
@@ -170,6 +169,30 @@
         </div>
       </fieldset>
 
+      <fieldset class="form-section">
+        <legend>حساب الأهل</legend>
+        <p class="form-section-note">بالإيميل والباسورد دول هتدخل على صفحة طفلك، ترفع إيصالات الدفع وتشوف رسائل الحضانة.</p>
+
+        <div class="field">
+          <label for="parentEmail">الإيميل <span class="req">*</span></label>
+          <input type="email" id="parentEmail" name="parentEmail" dir="ltr" style="text-align:start" autocomplete="email" placeholder="name@example.com">
+          <div class="error-msg" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="parentPass">الباسورد <span class="req">*</span></label>
+          <input type="password" id="parentPass" name="parentPass" dir="ltr" style="text-align:start" autocomplete="new-password">
+          <div class="hint">6 حروف أو أرقام على الأقل، وخليه حاجة تفتكرها.</div>
+          <div class="error-msg" role="alert"></div>
+        </div>
+
+        <div class="field">
+          <label for="parentPass2">الباسورد تاني <span class="req">*</span></label>
+          <input type="password" id="parentPass2" name="parentPass2" dir="ltr" style="text-align:start" autocomplete="new-password">
+          <div class="error-msg" role="alert"></div>
+        </div>
+      </fieldset>
+
       <div class="btn-row" style="margin-top:20px">
         <button class="btn btn-primary" type="submit" style="flex:1 1 220px">تسجيل الطلب</button>
         <a class="btn btn-ghost" href="index.html">إلغاء</a>
@@ -182,18 +205,28 @@
 
   <div class="form-card success-panel" id="successPanel" hidden>
     <div class="tick" aria-hidden="true">✓</div>
-    <h1 style="font-size:1.35rem">تم تسجيل طفلك مبدئيًا</h1>
-    <p class="muted" style="margin-bottom:4px">رقم المتابعة بتاع طفلك</p>
-    <div class="ref-display" id="refDisplay">—</div>
+    <h1 style="font-size:1.35rem">تم تسجيل طفلك</h1>
+    <p class="muted" style="margin-bottom:4px">حساب الأهل جاهز على الإيميل ده</p>
+    <div class="ref-display" id="accDisplay" dir="ltr">—</div>
     <p class="small muted" id="successSummary"></p>
     <div class="notice info" style="text-align:start">
       <span class="ico" aria-hidden="true"><span data-icon="unlock"></span></span>
-      <div>احفظ الرقم ده أو صوّره. بيدخل بيه حساب الأهل مع رقم الموبايل، وبيه تقدر ترفع إيصال التحويل وتشوف رسائل الحضانة.</div>
+      <div>بالإيميل والباسورد اللي اخترتهم هتدخل على صفحة طفلك من أي جهاز: ترفع إيصال التحويل، تشوف حالة الدفع، وتقرا رسائل الحضانة. متكتبش الباسورد لحد.</div>
     </div>
     <div class="btn-row" style="justify-content:center">
-      <button class="btn btn-ghost btn-sm" type="button" id="copyRefBtn">نسخ رقم المتابعة</button>
-      <a class="btn btn-primary" id="goParentBtn" href="parent.html">ادخل لحساب الأهل</a>
-      <button class="btn btn-ghost" type="button" id="againBtn">تسجيل طفل آخر</button>
+      <a class="btn btn-primary" id="goParentBtn" href="parent.html">ادخل على صفحة طفلي</a>
+      <button class="btn btn-ghost" type="button" id="againBtn">تسجيل طفل تاني</button>
+    </div>
+  </div>
+
+  <div class="form-card success-panel" id="pendingPanel" hidden>
+    <div class="tick" aria-hidden="true">✓</div>
+    <h1 style="font-size:1.3rem" id="pendingTitle">فاضل خطوة واحدة</h1>
+    <p class="muted" id="pendingText"></p>
+    <p class="small" dir="ltr" style="text-align:center" id="pendingEmail"></p>
+    <div class="btn-row" style="justify-content:center">
+      <a class="btn btn-primary" href="parent.html?add=1">ادخل بباسوردك</a>
+      <button class="btn btn-ghost" type="button" id="pendingBack">رجوع للتسجيل</button>
     </div>
   </div>
 </main>
@@ -222,6 +255,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/db.js"></script>
+<script src="assets/js/account.js"></script>
 <script src="assets/js/app.js"></script>
 <script>
 (async function () {
@@ -417,6 +451,15 @@
     const address = document.getElementById('address');
     if (address.value.trim().length < 5) set(address, 'اكتب العنوان بالتفصيل (5 حروف على الأقل).');
 
+    const parentEmail = document.getElementById('parentEmail');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(parentEmail.value.trim())) set(parentEmail, 'اكتب إيميل صح، مثال: name@gmail.com.');
+
+    const parentPass = document.getElementById('parentPass');
+    if (parentPass.value.length < 6) set(parentPass, 'الباسورد 6 حروف أو أرقام على الأقل.');
+
+    const parentPass2 = document.getElementById('parentPass2');
+    if (parentPass2.value !== parentPass.value) set(parentPass2, 'الباسورد مش زي بعضه.');
+
     return problems;
   }
 
@@ -466,18 +509,27 @@
           payload.photoPath = await DB.uploadFile(path, blob);
         }
       }
-      savedChild = await DB.createChild(payload);
-      savedPhone = phoneValue;
+      const emailValue = document.getElementById('parentEmail').value.trim().toLowerCase();
+      const passValue = document.getElementById('parentPass').value;
+
+      const signup = await Account.signUp(emailValue, passValue);
+      if (signup.alreadyExists || signup.needsConfirm) {
+        /* مفيش حساب مكرر: بنحفظ الطلب ونكمّله بعد ما يدخل بحسابه */
+        try { localStorage.setItem('talae_pending_child', JSON.stringify(payload)); } catch (e) {}
+        showPending(signup.alreadyExists, emailValue);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const bundle = await Account.registerChild(payload);
+      savedChild = bundle.child;
       document.getElementById('formWrap').hidden = true;
       document.getElementById('successPanel').hidden = false;
       document.querySelector('.page-head').hidden = true;
-      document.getElementById('refDisplay').textContent = savedChild.ref;
+      document.getElementById('accDisplay').textContent = emailValue;
       document.getElementById('successSummary').textContent =
         savedChild.childName + ' — ' + UI.groupLabel(savedChild.ageGroup, settings.ageGroups) +
-        ' — ولي الأمر: ' + savedChild.parentName + ' — ' + savedChild.phone;
-      document.getElementById('goParentBtn').addEventListener('click', () => {
-        DB.saveParentSession(savedPhone, savedChild.ref);
-      });
+        ' — ولي الأمر: ' + savedChild.parentName;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       UI.toast(err.message || 'حصلت مشكلة في الحفظ.', 'err');
@@ -487,10 +539,25 @@
     }
   });
 
-  document.getElementById('copyRefBtn').addEventListener('click', async () => {
-    if (!savedChild) return;
-    const ok = await UI.copyText(savedChild.ref);
-    UI.toast(ok ? 'تم نسخ رقم المتابعة' : 'مش قادر أنسخ، اكتبه بإيدك: ' + savedChild.ref, ok ? 'ok' : 'err');
+  function showPending(exists, email) {
+    document.getElementById('formWrap').hidden = true;
+    document.querySelector('.page-head').hidden = true;
+    document.getElementById('successPanel').hidden = true;
+    const panel = document.getElementById('pendingPanel');
+    panel.hidden = false;
+    document.getElementById('pendingTitle').textContent = exists
+      ? 'الإيميل ده عنده حساب بالفعل'
+      : 'فاضل خطوة واحدة';
+    document.getElementById('pendingText').textContent = exists
+      ? 'مش هنعمل حساب تاني بنفس الإيميل. ادخل بباسورد حسابك، والطفل هيتضاف على حسابك على طول.'
+      : 'الحساب اتعمل. افتح الإيميل وأكد الحساب، وبعدها ادخل بباسوردك والطفل هيتضاف على حسابك.';
+    document.getElementById('pendingEmail').textContent = email;
+  }
+
+  document.getElementById('pendingBack').addEventListener('click', () => {
+    document.getElementById('pendingPanel').hidden = true;
+    document.getElementById('formWrap').hidden = false;
+    document.querySelector('.page-head').hidden = false;
   });
 
   document.getElementById('againBtn').addEventListener('click', () => {
@@ -503,6 +570,7 @@
     document.getElementById('photoName').textContent = 'صورة واضحة للوش بتسهّل على المعلمة تعرف الطفل أول يوم.';
     busAreaField.hidden = true;
     document.getElementById('successPanel').hidden = true;
+    document.getElementById('pendingPanel').hidden = true;
     document.getElementById('formWrap').hidden = false;
     document.querySelector('.page-head').hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });

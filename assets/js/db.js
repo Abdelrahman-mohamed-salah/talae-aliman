@@ -625,7 +625,6 @@ const DB = (function () {
     function mapChild(r) {
       return {
         id: r.id,
-        ref: r.tracking_code,
         childName: r.child_name,
         birthDate: r.birth_date,
         gender: r.gender || '',
@@ -639,6 +638,8 @@ const DB = (function () {
         photo: r.photo_thumb || '',
         photoPath: r.photo_path || '',
         parentName: r.parent_name,
+        parentEmail: r.parent_email || '',
+        teacherEmail: r.teacher_email || '',
         phone: r.phone,
         phone2: r.phone2 || '',
         address: r.address || '',
@@ -709,31 +710,8 @@ const DB = (function () {
     }
 
     /* ---------- الأطفال ---------- */
-    async function createChild(data) {
-      const d = data || {};
-      const payload = {
-        child_name: text(d.childName),
-        birth_date: text(d.birthDate) || null,
-        gender: text(d.gender),
-        age_group: text(d.ageGroup),
-        national_id: text(d.nationalId),
-        allergies: text(d.allergies),
-        bus_needed: d.busNeeded === true || d.busNeeded === 'yes',
-        bus_area: text(d.busArea),
-        service: text(d.service) || 'nursery',
-        monthly_total: Number(d.monthlyTotal) || null,
-        photo_thumb: d.photo || '',
-        photo_path: d.photoPath || '',
-        parent_name: text(d.parentName),
-        phone: digits(d.phone),
-        phone2: digits(d.phone2),
-        address: text(d.address)
-      };
-      const out = await call('/rest/v1/rpc/nursery_register_child', { method: 'POST', json: { p: payload } });
-      return {
-        id: out.id, ref: out.ref, childName: out.childName, parentName: out.parentName,
-        phone: out.phone, status: out.status, payment: out.payment, createdAt: out.createdAt
-      };
+    async function createChild() {
+      throw new Error('المرحلة 3 بقت بحساب الأهل. استخدم Account.registerChild.');
     }
 
     async function listChildren(filter) {
@@ -756,17 +734,8 @@ const DB = (function () {
       };
     }
 
-    async function findChildByPhoneAndRef(phone, ref) {
-      const out = await call('/rest/v1/rpc/nursery_child_lookup', {
-        method: 'POST',
-        json: { p_phone: digits(phone), p_ref: normalizeRef(ref) }
-      });
-      if (!out || !out.child) return null;
-      return {
-        child: Object.assign({}, out.child, { photoPath: out.child.photoPath || '' }),
-        payments: (out.payments || []).map(p => Object.assign({}, p, { localReceipt: '' })),
-        messages: out.messages || []
-      };
+    async function findChildByPhoneAndRef() {
+      throw new Error('المرحلة 3 بقت بحساب الأهل. استخدم Account.myChildren.');
     }
 
     async function setStatus(id, status) {
@@ -826,33 +795,8 @@ const DB = (function () {
       return URL_BASE + '/storage/v1' + (rel.charAt(0) === '/' ? rel : '/' + rel);
     }
 
-    async function submitPayment(opts) {
-      const o = opts || {};
-      let receiptPath = o.receiptPath || '';
-      if (o.blob) {
-        const stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-        receiptPath = 'receipts/' + stamp + '.jpg';
-        await uploadFile(receiptPath, o.blob);
-      }
-      if (!receiptPath) throw new Error('الإيصال مطلوب.');
-      const out = await call('/rest/v1/rpc/nursery_submit_payment', {
-        method: 'POST',
-        json: {
-          p_phone: digits(o.phone),
-          p_ref: normalizeRef(o.ref),
-          p_period: text(o.period) || new Date().toISOString().slice(0, 7),
-          p_amount: Number(o.amount) || null,
-          p_method: text(o.method) || 'wallet',
-          p_receipt_path: receiptPath,
-          p_note: text(o.note)
-        }
-      });
-      if (!out || !out.child) throw new Error('الإيصال ماتسجلش. جرّب تاني.');
-      return {
-        child: out.child,
-        payments: out.payments || [],
-        messages: out.messages || []
-      };
+    async function submitPayment() {
+      throw new Error('المرحلة 3 بقت بحساب الأهل. استخدم Account.submitPayment.');
     }
 
     async function reviewPayment(id, status, note) {
@@ -895,12 +839,8 @@ const DB = (function () {
       return { count: (all || []).length };
     }
 
-    async function markMessagesRead(phone, ref) {
-      await call('/rest/v1/rpc/nursery_mark_read', {
-        method: 'POST',
-        json: { p_phone: digits(phone), p_ref: normalizeRef(ref) }
-      });
-      return true;
+    async function markMessagesRead() {
+      throw new Error('المرحلة 3 بقت بحساب الأهل. استخدم Account.markRead.');
     }
 
     async function getStats() {
@@ -911,7 +851,7 @@ const DB = (function () {
     return {
       getSettings, saveSettings, createChild, listChildren, getChild, findChildByPhoneAndRef,
       setStatus, setPayment, submitPayment, reviewPayment, addMessage, markMessagesRead,
-      getStats, uploadFile, signedUrl, adminSignIn, adminSignOut, adminSession, deleteChild
+      getStats, uploadFile, signedUrl, adminSignIn, adminSignOut, adminSession, deleteChild, adminToken
     };
   })();
 
@@ -985,6 +925,7 @@ const DB = (function () {
     adminSignIn: (e, p) => (CLOUD ? Cloud.adminSignIn(e, p) : Promise.resolve({ email: 'demo' })),
     adminSignOut: () => (CLOUD ? Cloud.adminSignOut() : null),
     adminSession: () => (CLOUD ? Cloud.adminSession() : { email: 'وضع تجريبي' }),
+    adminAccessToken: () => (CLOUD ? Cloud.adminToken() : Promise.resolve(null)),
 
     /* جلسة الأهل */
     saveParentSession, getParentSession, clearParentSession,
@@ -999,14 +940,14 @@ const DB = (function () {
       const statusName = { new: 'جديد', accepted: 'مقبول', rejected: 'مرفوض' };
       const paymentName = { unpaid: 'غير مدفوع', pending: 'بانتظار التأكيد', paid: 'مدفوع' };
       const serviceName = { nursery: 'حضانة', bus: 'باص', both: 'حضانة + باص' };
-      const header = ['رقم المتابعة', 'اسم الطفل', 'تاريخ الميلاد', 'النوع', 'المجموعة', 'الرقم القومي / شهادة الميلاد',
+      const header = ['اسم الطفل', 'تاريخ الميلاد', 'النوع', 'المجموعة', 'الرقم القومي / شهادة الميلاد',
         'حساسية / ملاحظات طبية', 'الخدمة', 'الإجمالي الشهري', 'الباص', 'خط الباص', 'ولي الأمر', 'الهاتف', 'هاتف إضافي', 'العنوان',
         'حالة الطلب', 'حالة الدفع', 'تاريخ التسجيل'];
       const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
       const lines = [header.map(esc).join(',')];
       (rows || []).forEach(c => {
         lines.push([
-          c.ref, c.childName, c.birthDate, c.gender === 'male' ? 'ذكر' : c.gender === 'female' ? 'أنثى' : '',
+          c.childName, c.birthDate, c.gender === 'male' ? 'ذكر' : c.gender === 'female' ? 'أنثى' : '',
           groupName(c.ageGroup), c.nationalId, c.allergies, serviceName[c.service] || '',
           c.monthlyTotal == null ? '' : c.monthlyTotal, c.busNeeded ? 'نعم' : 'لا', c.busArea,
           c.parentName, c.phone, c.phone2, c.address, statusName[c.status] || c.status,

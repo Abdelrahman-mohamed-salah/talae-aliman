@@ -1,0 +1,65 @@
+حضانة طلائع الإيمان — المرحلة 3: خطوات التشغيل
+================================================
+
+الملفات اللي في الفولدر:
+  الموقع            : index.html, about.html, register.html, parent.html,
+                      payments.html, bus.html, dashboard.html, assets/…
+  قاعدة البيانات    : supabase/3-roles-and-parents.sql
+                      supabase/4-push.sql
+                      supabase/5-attendance-and-notes.sql
+  دالة الإشعارات    : supabase/functions/send-push/index.ts
+  توليد مفاتيح VAPID: tools/gen-vapid.mjs
+
+مهم: فولدر supabase/ و tools/ والملف ده مش بيتنقلوا على الموقع خالص.
+اللي يترفع على GitHub Pages / الاستضافة هو الصفحات + assets/ + manifest.webmanifest + sw.js بس.
+
+
+الخطوة 1 — قاعدة البيانات
+  1. افتح Supabase → SQL Editor.
+  2. الزق محتوى supabase/3-roles-and-parents.sql كله واضغط Run.
+     (الملف ده بيمسح صفوف التجربة القديمة اللي كانت بالكود، وبيكمّل بياناتك)
+  3. بعد كده الزق supabase/4-push.sql واضغط Run.
+  4. اتأكد إن عندك مستخدم دخول بالإيميل اللي في جدول الفريق:
+     mssm1922008@gmail.com  (Authentication → Users، وAuto Confirm لو مش موجود)
+
+الخطوة 2 — دخول اللوحة
+  افتح dashboard.html وسجّل دخول بنفس الإيميل والباسورد.
+  أي حساب مش موجود في جدول nursery_staff مش هيعرف يدخل اللوحة.
+
+الخطوة 3 — إشعارات الموبايل
+  1. على جهازك: node tools/gen-vapid.mjs
+     هيطبع مفتاحين: VAPID_PUBLIC_KEY و VAPID_PRIVATE_KEY.
+  2. Supabase → Edge Functions → أنشئ دالة اسمها بالظبط: send-push
+     والصق محتوى supabase/functions/send-push/index.ts.
+  3. في أسرار الدالة (Secrets) حط:
+       VAPID_PUBLIC_KEY   = المفتاح العام
+       VAPID_PRIVATE_KEY  = المفتاح الخاص
+       VAPID_SUBJECT      = mailto:بريدك
+     (SUPABASE_URL و SUPABASE_ANON_KEY موجودين تلقائيًا)
+  4. Deploy مرة واحدة.
+  ملاحظة: المفتاح الخاص بيفضل على السيرفر بس، ومش موجود في أي ملف من files الموقع.
+
+الخطوة 4 — إعدادات الدخول في Supabase
+  Authentication → URL Configuration:
+    Site URL = رابط الموقع بعد النشر (مثال https://username.github.io/talae-aliman/)
+    Redirect URLs = نفس الرابط + /parent.html
+  من غير الخطوة دي روابط استعادة الباسورد هتفتح على localhost.
+
+  Authentication → Providers → Email:
+    لو "Confirm email" شغال، أول تسجيل مش بيدخل على طول: الأهل بيوصله إيميل تأكيد،
+    وبعد ما يأكده يدخل ويكمّل التسجيل. الموقع بيتعامل مع الحالتين.
+    لو عايز أبسط تجربة للأهل: اقفله (اللي بيسجل يدخل على طول).
+
+الخطوة 5 — النشر
+  ارفع الصفحات + assets/ + manifest.webmanifest + sw.js.
+  لازم الموقع يبقى https عشان الإشعارات تشتغل (GitHub Pages https).
+
+آيفون: الإشعارات بتشتغل بس بعد «إضافة إلى الشاشة الرئيسية» من سفاري،
+والصفحة بتقول للأهل كده بنفسها.
+
+الحضور والملاحظات:
+  - المعلمة بتشوف أطفالها المسؤولين عنها بس، وبتسجل حضورهم (حاضر/غايب)
+    وتكتب ملاحظة (نص + صورة اختياري) من ملف الطفل في اللوحة.
+  - صورة الملاحظة بتتصغر في المتصفح قبل الحفظ وبتتخزن جوه قاعدة البيانات،
+    فمفيش ملفات مكشوفة ولا روابط عامة.
+  - ولي الأمر بيشوف حضور الشهر وملاحظات المعلمة في صفحة طفله.

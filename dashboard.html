@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة الإدارة — حضانة طلائع الإيمان</title>
+<title>دخول — حضانة طلائع الإيمان</title>
+<meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#c62f89">
 <link rel="icon" href="assets/img/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,7 +30,6 @@
       <a href="parent.html">دخول الأهل</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
-      <a href="dashboard.html">لوحة الإدارة</a>
     </nav>
   </div>
 </header>
@@ -39,8 +39,8 @@
   <!-- تسجيل دخول المعلمة (وضع الأونلاين) -->
   <section id="adminLogin" hidden>
     <div class="card login-card">
-      <h1 style="margin-bottom:4px">لوحة الإدارة</h1>
-      <p class="muted">ادخل بحساب المعلمة. البيانات محمية، ومحدش يقدر يفتحها غير الحساب المسجل في قاعدة البيانات.</p>
+      <h1 style="margin-bottom:4px">دخول لوحة الحضانة</h1>
+      <p class="muted">ادخل بإيميلك وباسورد حسابك. البيانات محمية، ومحدش يقدر يفتحها غير حسابات الفريق المسجلين في قاعدة البيانات.</p>
       <form id="adminLoginForm" novalidate>
         <div class="field">
           <label for="adminEmail">الإيميل</label>
@@ -70,6 +70,8 @@
       <p class="sub">كل الأطفال المسجلين، وحالة كل طلب ودفع، في مكان واحد.</p>
     </div>
     <div class="toolbar-actions">
+      <button class="btn btn-ghost btn-sm" type="button" id="staffBtn" hidden>فريق الحضانة</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="teachersBtn" hidden>المعلمات والأطفال</button>
       <button class="btn btn-ghost btn-sm" type="button" id="settingsBtn"><span data-icon="settings"></span> إعدادات الحضانة</button>
       <button class="btn btn-navy btn-sm" type="button" id="broadcastBtn"><span data-icon="megaphone"></span> رسالة لكل الأهل</button>
       <button class="btn btn-primary btn-sm" type="button" id="exportBtn"><span data-icon="download"></span> تصدير CSV</button>
@@ -78,7 +80,7 @@
 
   <div class="notice info" data-demo-only>
     <span class="ico" aria-hidden="true"><span data-icon="unlock"></span></span>
-    <div><strong>نسخة تجريبية:</strong> اللوحة مفتوحة بدون كلمة سر، والبيانات محفوظة على الجهاز ده فقط. في وضع الأونلاين اللوحة بتتفتح بحساب المعلمة بس.</div>
+    <div><strong>نسخة تجريبية:</strong> اللوحة مفتوحة بدون كلمة سر، والبيانات محفوظة على الجهاز ده فقط. في وضع الأونلاين اللوحة بتتفتح بحساب من فريق الحضانة بس.</div>
   </div>
 
   <div class="notice info" data-cloud-only hidden>
@@ -91,7 +93,7 @@
   <div class="toolbar" role="search">
     <div class="field">
       <label for="searchInput">بحث</label>
-      <input type="text" id="searchInput" placeholder="اسم الطفل، ولي الأمر، رقم المتابعة، أو التليفون" autocomplete="off">
+      <input type="text" id="searchInput" placeholder="اسم الطفل، ولي الأمر، أو التليفون" autocomplete="off">
     </div>
     <div class="field">
       <label for="groupFilter">المجموعة</label>
@@ -128,7 +130,7 @@
           <th scope="col">ولي الأمر</th>
           <th scope="col">الباص</th>
           <th scope="col">الطلب</th>
-          <th scope="col">الدفع</th>
+          <th scope="col" class="admin-money">الدفع</th>
           <th scope="col">التسجيل</th>
           <th scope="col"><span class="sr-only">فتح الملف</span></th>
         </tr>
@@ -167,7 +169,7 @@
       <h2 id="bdTitle">رسالة لكل الأهل</h2>
       <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
     </div>
-    <p class="small muted">الرسالة بتتحفظ في حساب كل ولي أمر، وبتظهر له باسم <strong id="bdSender">أبلة نورا جلال</strong> لما يدخل بحساب الأهل.</p>
+    <p class="small muted">الرسالة بتتحفظ في حساب كل ولي أمر، وبتظهر له باسم <strong id="bdSender">أبلة نورا جلال</strong> لما يدخل بحساب الأهل. ولو ولي الأمر فاتح الإشعارات على موبايله، هتوصل له نغمة إشعار على طول.</p>
     <div class="field">
       <label for="bdTitleInput">عنوان الرسالة</label>
       <input type="text" id="bdTitleInput" value="رسالة من الحضانة">
@@ -181,6 +183,60 @@
     <div class="dialog-actions">
       <button class="btn btn-primary" type="button" id="bdSend">إرسال</button>
       <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- المعلمات وتوزيع الأطفال -->
+<dialog id="teachersDialog" aria-labelledby="tchTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="tchTitle">المعلمات والأطفال</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">كل طفل ليه معلمة مسؤولة. اختار المعلمة من القايمة، والتعيين بيتحفظ على طول، وتقدر تنقل الطفل لأي معلمة تانية في أي وقت.</p>
+    <div id="teachersBody"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- فريق الحضانة -->
+<dialog id="staffDialog" aria-labelledby="sfTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="sfTitle">فريق الحضانة</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">الأدمن والمديرة: كل حاجة — الأطفال، المدفوعات، الرسائل، الإعدادات، وإدارة الفريق. المعلمة: بيانات الأطفال بس، من غير أي مبالغ.</p>
+    <div id="staffList"></div>
+    <h3 style="margin:18px 0 8px;font-size:1rem">إضافة حد للفريق</h3>
+    <div class="field">
+      <label for="sfName">الاسم</label>
+      <input type="text" id="sfName" placeholder="مثال: أبلة نورا جلال">
+    </div>
+    <div class="field">
+      <label for="sfEmail">الإيميل</label>
+      <input type="email" id="sfEmail" dir="ltr" style="text-align:start" placeholder="name@example.com">
+    </div>
+    <div class="field">
+      <label for="sfRole">الدور</label>
+      <select id="sfRole">
+        <option value="teacher">معلمة</option>
+        <option value="director">مديرة الحضانة</option>
+        <option value="admin">أدمن</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="sfPass">باسورد مؤقت <span class="optional">(للحساب الجديد بس)</span></label>
+      <input type="text" id="sfPass" dir="ltr" style="text-align:start" placeholder="6 حروف أو أرقام على الأقل">
+      <div class="hint">ده الباسورد اللي هتدخل بيه أول مرة. سلّمه للمعلمة بنفسك، ومتستخدمش باسورد بتاعك انت.</div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" type="button" id="sfAdd">إضافة للفريق</button>
+      <button class="btn btn-ghost" type="button" id="sfGen">باسورد مقترح</button>
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
     </div>
   </div>
 </dialog>
@@ -264,6 +320,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/db.js"></script>
+<script src="assets/js/account.js"></script>
 <script src="assets/js/app.js"></script>
 <script>
 (async function () {
@@ -284,22 +341,69 @@
   const appBox = document.getElementById('adminApp');
   const loginForm = document.getElementById('adminLoginForm');
 
+  /* الدور بيتحدد من قاعدة البيانات (admin / director / teacher)، مش من المتصفح */
+  let role = null;
+  function canReview() { return role === 'admin' || role === 'director'; }
+  /* المديرة بنفس صلاحيات الأدمن دلوقتي؛ الدورين لسه مختلفين في البيانات */
+  function isAdmin() { return role === 'admin' || role === 'director'; }
+
   function showLogin() { loginBox.hidden = false; appBox.hidden = true; }
   function showApp() { loginBox.hidden = true; appBox.hidden = false; }
 
   function adminBar(email) {
     const el = document.getElementById('adminWho');
     if (!el) return;
-    el.textContent = email ? 'داخل بحساب: ' + email : '';
+    const label = role ? ' — ' + Account.roleLabel(role) : '';
+    el.textContent = email ? 'داخل بحساب: ' + email + label : '';
+  }
+
+  function applyRole() {
+    document.body.classList.remove('role-admin', 'role-director', 'role-teacher');
+    document.body.classList.add('role-' + role);
+    ['settingsBtn', 'broadcastBtn', 'exportBtn', 'teachersBtn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.hidden = !canReview();
+    });
+    const staffBtn = document.getElementById('staffBtn');
+    if (staffBtn) staffBtn.hidden = !isAdmin();
+    const sub = document.querySelector('.page-head .sub');
+    if (sub) {
+      sub.textContent = role === 'teacher'
+        ? 'أطفالك المسؤولين عنهم، وتسجيل الحضور والملاحظات.'
+        : 'كل الأطفال المسجلين، وحالة كل طلب ودفع، في مكان واحد.';
+    }
+  }
+
+  /* بعد الدخول: بنسأل قاعدة البيانات عن الدور، ومفيش دور = مفيش دخول */
+  async function enterApp(email) {
+    role = await Account.myRole();
+    if (!role) {
+      DB.adminSignOut();
+      showLogin();
+      const msg = document.getElementById('adminLoginMsg');
+      if (msg) msg.textContent = 'الحساب ده مش مضاف في فريق الحضانة. كلّم الإدارة.';
+      return false;
+    }
+    showApp();
+    adminBar(email);
+    applyRole();
+    return true;
   }
 
   /* ------------------------- تسجيل دخول الأدمن ------------------------- */
   if (DB.isCloud) {
     const s = DB.adminSession();
-    if (s) { showApp(); adminBar(s.email); } else { showLogin(); }
+    if (s) {
+      if (await enterApp(s.email)) await render();
+    } else {
+      showLogin();
+    }
   } else {
+    role = 'admin';
     showApp();
     adminBar('');
+    applyRole();
+    await render();
   }
 
   loginForm.addEventListener('submit', async e => {
@@ -319,8 +423,7 @@
       const s = await DB.adminSignIn(emailInput.value, passInput.value);
       emailInput.value = '';
       passInput.value = '';
-      showApp();
-      adminBar(s.email);
+      if (!(await enterApp(s.email))) return;
       await render();
     } catch (err) {
       msg.textContent = err.message || 'مش قادر أسجل الدخول.';
@@ -356,13 +459,13 @@
     try {
       const stats = await DB.getStats();
       document.getElementById('stats').innerHTML = [
-        ['إجمالي المسجلين', stats.total, ''],
-        ['طلبات جديدة', stats.new, 'accent'],
-        ['مقبولين', stats.accepted, ''],
-        ['بانتظار تأكيد الدفع', stats.pendingPayment, 'accent'],
-        ['مدفوع', stats.paid, '']
-      ].map(([l, n, cls]) =>
-        '<div class="stat ' + cls + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'
+        ['إجمالي المسجلين', stats.total, '', ''],
+        ['طلبات جديدة', stats.new, 'accent', ''],
+        ['مقبولين', stats.accepted, '', ''],
+        ['بانتظار تأكيد الدفع', stats.pendingPayment, 'accent', 'admin-money'],
+        ['مدفوع', stats.paid, '', 'admin-money']
+      ].map(([l, n, cls, extra]) =>
+        '<div class="stat ' + cls + ' ' + extra + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'
       ).join('');
 
       allRows = await DB.listChildren(currentFilter());
@@ -391,12 +494,12 @@
         return '<tr data-id="' + c.id + '">' +
           '<td class="cell-main"><div class="cell-name">' + UI.avatarHtml(c) +
             '<div><div style="font-weight:700">' + UI.esc(c.childName) + '</div>' +
-            '<div class="small muted"><span class="ref-code">' + UI.esc(c.ref) + '</span></div></div></div></td>' +
+            '<div class="small muted">' + UI.esc(c.parentEmail || '') + '</div></div></div></td>' +
           '<td data-label="المجموعة">' + UI.esc(groupName(c.ageGroup)) + '</td>' +
           '<td data-label="ولي الأمر"><div>' + UI.esc(c.parentName) + '</div><div class="small muted" dir="ltr" style="text-align:start">' + UI.esc(c.phone) + '</div></td>' +
           '<td data-label="الباص">' + bus + '</td>' +
           '<td data-label="الطلب">' + UI.chipStatus(c.status) + '</td>' +
-          '<td data-label="الدفع">' + UI.chipPayment(c.payment) + '</td>' +
+          '<td data-label="الدفع" class="admin-money">' + UI.chipPayment(c.payment) + '</td>' +
           '<td data-label="التسجيل" class="small">' + UI.fmtDate(c.createdAt) + '</td>' +
           '<td class="no-label"><button class="btn btn-ghost btn-sm" type="button" data-open="' + c.id + '">فتح</button></td>' +
           '</tr>';
@@ -406,6 +509,20 @@
     }
   }
 
+  /* حساب ولي الأمر: الإيميل + إعادة تعيين الباسورد أو رابط استعادة */
+  function accountBox(c) {
+    const email = c.parentEmail || '';
+    return '<h3 style="margin-top:18px">حساب ولي الأمر</h3>' +
+      (email
+        ? '<p class="small" dir="ltr" style="text-align:start;margin:0 0 8px">' + UI.esc(email) + '</p>'
+        : '<p class="small muted" style="margin:0 0 8px">مفيش إيميل مسجل على الملف ده.</p>') +
+      '<div class="btn-row">' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="resetPass"' + (email ? '' : ' disabled') + '>باسورد مؤقت جديد</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" id="sendRecover"' + (email ? '' : ' disabled') + '>ابعت رابط استعادة</button>' +
+      '</div>' +
+      '<p class="small muted" style="margin:6px 0 0">الباسورد المؤقت بتقوله لولي الأمر بنفسك، وهو يقدر يغيّره بعدين من صفحة الأهل.</p>';
+  }
+
   /* ---------------------------- ملف الطفل ---------------------------- */
   async function openProfile(id) {
     const bundle = await DB.getChild(id);
@@ -413,6 +530,12 @@
     const c = bundle.child;
     activeId = id;
     const msgs = bundle.messages || [];
+    let att = [];
+    let notes = [];
+    try { att = await Account.attendance(id); } catch (e) { att = []; }
+    try { notes = await Account.notes(id); } catch (e) { notes = []; }
+    const today = new Date().toISOString().slice(0, 10);
+    const todayAtt = att.filter(a => String(a.day || '').slice(0, 10) === today)[0];
     const body = document.getElementById('profileBody');
 
     /* روابط الإيصالات (روابط موقعة مؤقتة من المخزن الخاص) */
@@ -454,7 +577,7 @@
       '<div class="profile-top">' + UI.avatarHtml(c) +
         '<div><h2 id="pdTitle">' + UI.esc(c.childName) + '</h2>' +
         '<div class="chip-row">' + UI.chipStatus(c.status) + UI.chipPayment(c.payment) +
-        '<span class="chip chip-soft"><span class="ref-code">' + UI.esc(c.ref) + '</span></span></div></div></div>' +
+        '</div></div></div>' +
 
       (photoUrl ? '<p class="small" style="margin:0 0 10px"><a href="' + photoUrl + '" target="_blank" rel="noopener">افتح صورة الطفل</a></p>' : '') +
 
@@ -473,22 +596,63 @@
         '<dt>تاريخ التسجيل</dt><dd>' + UI.fmtDate(c.createdAt, true) + '</dd>' +
       '</dl>' +
 
-      '<h3 style="margin-top:18px">حالة الطلب</h3>' +
-      '<div class="btn-row">' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-status="new">جديد</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-status="accepted">مقبول</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-status="rejected">مرفوض</button>' +
-      '</div>' +
-
-      '<h3 style="margin-top:18px">الإيصالات (' + bundle.payments.length + ')</h3>' +
-      payHtml +
-
-      '<h3 style="margin-top:20px">حالة الدفع يدويًا</h3>' +
+      '<h3 style="margin-top:18px">الحضور</h3>' +
       '<div class="btn-row" style="margin-bottom:10px">' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-payment="unpaid">غير مدفوع</button>' +
-        '<button class="btn btn-ghost btn-sm" type="button" data-payment="pending">بانتظار التأكيد</button>' +
-        '<button class="btn btn-primary btn-sm" type="button" data-payment="paid">تأكيد الدفع</button>' +
+        '<button class="btn ' + (todayAtt && todayAtt.status === 'present' ? 'btn-primary' : 'btn-ghost') + ' btn-sm" type="button" data-att="present">حاضر النهارده</button>' +
+        '<button class="btn ' + (todayAtt && todayAtt.status === 'absent' ? 'btn-primary' : 'btn-ghost') + ' btn-sm" type="button" data-att="absent">غايب النهارده</button>' +
+        (todayAtt ? '<span class="small muted" style="align-self:center">آخر تسجيل: ' + (todayAtt.status === 'present' ? 'حاضر' : 'غايب') + (todayAtt.markedByName ? ' — ' + UI.esc(todayAtt.markedByName) : '') + '</span>' : '') +
       '</div>' +
+      (att.length
+        ? '<ul class="msg-list">' + att.slice(0, 31).map(a =>
+            '<li class="msg"><div class="meta"><strong>' + (a.status === 'present' ? 'حاضر' : 'غايب') + '</strong>' +
+            '<span>' + UI.fmtDate(a.day) + (a.markedByName ? ' — ' + UI.esc(a.markedByName) : '') + '</span></div></li>'
+          ).join('') + '</ul>'
+        : '<p class="small muted" style="margin:0">مفيش حضور مسجل الشهر ده.</p>') +
+
+      '<h3 style="margin-top:20px">ملاحظات (' + notes.length + ')</h3>' +
+      '<div class="field">' +
+        '<label for="noteBody">ملاحظة جديدة</label>' +
+        '<textarea id="noteBody" placeholder="مثال: يوسف كان تعبان شوية النهارده وأكل قليل."></textarea>' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="notePhoto">صورة (اختياري)</label>' +
+        '<input type="file" id="notePhoto" accept="image/*">' +
+      '</div>' +
+      '<div class="btn-row" style="margin-bottom:12px">' +
+        '<button class="btn btn-primary btn-sm" type="button" id="saveNote">حفظ الملاحظة</button>' +
+      '</div>' +
+      (notes.length
+        ? '<ul class="msg-list">' + notes.map(n =>
+            '<li class="msg"><div class="meta"><strong>' + UI.esc(n.authorName || 'الحضانة') + '</strong>' +
+            '<span>' + UI.fmtDate(n.day) + '</span></div>' +
+            (n.body ? '<div class="body">' + UI.esc(n.body) + '</div>' : '') +
+            (/^data:image\//.test(n.photo || '') ? '<img src="' + n.photo + '" alt="صورة الملاحظة" style="max-width:100%;border-radius:12px;margin-top:8px">' : '') +
+            '</li>').join('') + '</ul>'
+        : '<p class="small muted" style="margin:0">مفيش ملاحظات لسه.</p>') +
+
+      (canReview() ? accountBox(c) : '') +
+
+      (canReview()
+        ? '<h3 style="margin-top:18px">حالة الطلب</h3>' +
+          '<div class="btn-row">' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-status="new">جديد</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-status="accepted">مقبول</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-status="rejected">مرفوض</button>' +
+          '</div>'
+        : '') +
+
+      (canReview()
+        ? '<h3 style="margin-top:18px">الإيصالات (' + bundle.payments.length + ')</h3>' + payHtml
+        : '') +
+
+      (canReview()
+        ? '<h3 style="margin-top:20px">حالة الدفع يدويًا</h3>' +
+          '<div class="btn-row" style="margin-bottom:10px">' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-payment="unpaid">غير مدفوع</button>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-payment="pending">بانتظار التأكيد</button>' +
+            '<button class="btn btn-primary btn-sm" type="button" data-payment="paid">تأكيد الدفع</button>' +
+          '</div>'
+        : '') +
 
       '<h3 style="margin-top:20px">رسائل الحضانة لولي الأمر (' + msgs.length + ')</h3>' +
       (msgs.length
@@ -503,9 +667,39 @@
       '</div>' +
       '<div class="dialog-actions">' +
         '<button class="btn btn-primary" type="button" id="sendOne">إرسال الرسالة</button>' +
-        '<button class="btn btn-ghost" type="button" id="delChild" style="color:var(--bad)">حذف الملف</button>' +
+        (isAdmin() ? '<button class="btn btn-ghost" type="button" id="delChild" style="color:var(--bad)">حذف الملف</button>' : '') +
         '<button class="btn btn-ghost" type="button" data-close>إغلاق</button>' +
       '</div>';
+
+    body.querySelectorAll('[data-att]').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          await Account.markAttendance(activeId, today, b.getAttribute('data-att'));
+          UI.toast(b.getAttribute('data-att') === 'present' ? 'اتسجل حاضر' : 'اتسجل غايب', 'ok');
+          await openProfile(activeId);
+        } catch (err) { UI.toast(err.message || 'مش قادر أسجل الحضور', 'err'); }
+      });
+    });
+
+    const saveNoteBtn = body.querySelector('#saveNote');
+    if (saveNoteBtn) saveNoteBtn.addEventListener('click', async () => {
+      const ta = body.querySelector('#noteBody');
+      const fileEl = body.querySelector('#notePhoto');
+      const txt = (ta.value || '').trim();
+      const file = fileEl.files && fileEl.files[0];
+      if (!txt && !file) { UI.toast('اكتب الملاحظة أو حط صورة', 'err'); ta.focus(); return; }
+      saveNoteBtn.disabled = true;
+      try {
+        let photo = '';
+        if (file) photo = await UI.compressImage(file, 900, 0.6);
+        await Account.addNote(activeId, txt, photo, today);
+        UI.toast('اتحفظت الملاحظة', 'ok');
+        await openProfile(activeId);
+      } catch (err) {
+        UI.toast(err.message || 'مش قادر أحفظ الملاحظة', 'err');
+        saveNoteBtn.disabled = false;
+      }
+    });
 
     body.querySelectorAll('[data-status]').forEach(b => {
       b.addEventListener('click', async () => {
@@ -553,7 +747,33 @@
         await openProfile(activeId);
       } catch (err) { UI.toast(err.message, 'err'); }
     });
-    body.querySelector('#delChild').addEventListener('click', async () => {
+    const resetBtn = body.querySelector('#resetPass');
+    if (resetBtn) resetBtn.addEventListener('click', async () => {
+      const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let suggested = '';
+      for (let i = 0; i < 8; i++) suggested += chars.charAt(Math.floor(Math.random() * chars.length));
+      const pass = prompt('اكتب باسورد مؤقت لولي الأمر (6 حروف على الأقل). قوله له بنفسك:', suggested);
+      if (!pass) return;
+      try {
+        await Account.resetParentPassword(c.parentEmail, pass);
+        alert('اتغير الباسورد. قول لولي الأمر: ' + pass + '\nويقدر يغيّره بعدين من صفحة الأهل.');
+        UI.toast('اتغير باسورد ولي الأمر', 'ok');
+      } catch (err) {
+        UI.toast(err.message || 'مش قادر أغير الباسورد', 'err');
+      }
+    });
+    const recoverBtn = body.querySelector('#sendRecover');
+    if (recoverBtn) recoverBtn.addEventListener('click', async () => {
+      try {
+        await Account.recover(c.parentEmail);
+        UI.toast('لو الإيميل ده مسجل، هيوصله رابط استعادة', 'ok');
+      } catch (err) {
+        UI.toast(err.message || 'مش قادر أبعت الرابط', 'err');
+      }
+    });
+
+    const delBtn = body.querySelector('#delChild');
+    if (delBtn) delBtn.addEventListener('click', async () => {
       if (!confirm('تحذف ملف ' + c.childName + ' وكل إيصالاته نهائيًا؟')) return;
       try {
         await DB.deleteChild(activeId);
@@ -602,9 +822,13 @@
     document.getElementById('bdSender').textContent = settings.director || 'الحضانة';
     try {
       const total = (await DB.listChildren({})).length;
-      document.getElementById('bdCount').textContent = total
-        ? 'هتترسل لـ ' + total + ' ولي أمر.'
-        : 'مفيش أطفال مسجلين، مفيش حد تتبعتله رسالة.';
+      const devices = await Account.pushCount();
+      const parts = [];
+      if (total) parts.push('هتتحفظ في حساب ' + total + ' ولي أمر.');
+      else parts.push('مفيش أطفال مسجلين، مفيش حد تتبعتله رسالة.');
+      if (devices) parts.push('وفيه ' + devices + ' موبايل فاتح الإشعارات.');
+      else parts.push('لسه مفيش موبايل فاتح الإشعارات.');
+      document.getElementById('bdCount').textContent = parts.join(' ');
     } catch (e) {
       document.getElementById('bdCount').textContent = '';
     }
@@ -614,15 +838,78 @@
     const body = document.getElementById('bdBody');
     const btn = document.getElementById('bdSend');
     btn.disabled = true;
+    const title = document.getElementById('bdTitleInput').value;
+    const txt = body.value;
     try {
-      const res = await DB.addMessage({ body: body.value, title: document.getElementById('bdTitleInput').value });
-      UI.toast('اترسلت لـ ' + res.count + ' ولي أمر', 'ok');
+      const res = await DB.addMessage({ body: txt, title: title });
+      /* الرسالة اتحفظت. دلوقتي الإشعار على الموبايلات المشتركة (لو فيه) */
+      let pushNote = '';
+      try {
+        const p = await Account.broadcast(title, txt);
+        if (p.total) pushNote = ' — ووصل إشعار على ' + p.sent + ' موبايل';
+        else pushNote = ' — لسه مفيش موبايل فاتح الإشعارات';
+      } catch (pe) {
+        pushNote = ' — الإشعار على الموبايل ما اتبعتش: ' + pe.message;
+      }
+      UI.toast('اترسلت لـ ' + res.count + ' ولي أمر' + pushNote, 'ok');
       body.value = '';
       document.getElementById('broadcastDialog').close();
     } catch (err) {
       UI.toast(err.message, 'err');
     } finally {
       btn.disabled = false;
+    }
+  });
+
+  /* المعلمات: توزيع الأطفال على المعلمات */
+  async function openTeachers() {
+    const body = document.getElementById('teachersBody');
+    body.innerHTML = '<p class="small muted">بنجيب البيانات…</p>';
+    try {
+      const list = await Account.teachers();
+      const kids = await DB.listChildren({});
+      const optFor = (sel) => ['<option value="">— من غير معلمة —</option>']
+        .concat(list.filter(t => t.active).map(t =>
+          '<option value="' + UI.esc(t.email) + '"' + (t.email === (sel || '') ? ' selected' : '') + '>' +
+          UI.esc(t.name || t.email) + '</option>')).join('');
+
+      const summary = list.length
+        ? '<div class="chip-row" style="margin-bottom:14px">' + list.map(t =>
+            '<span class="chip ' + (t.active ? 'chip-soft' : 'chip-rejected') + '">' +
+            UI.esc(t.name || t.email) + ' — ' + t.children + ' طفل' + (t.active ? '' : ' (موقوفة)') + '</span>').join('') + '</div>'
+        : '<p class="small muted">مفيش معلمات مضافة. ضيفهم من «فريق الحضانة».</p>';
+
+      const table = kids.length
+        ? '<div class="table-wrap"><table class="children"><thead><tr><th scope="col">الطفل</th><th scope="col">المعلمة</th></tr></thead><tbody>' +
+          kids.map(c => '<tr><td>' + UI.esc(c.childName) + '</td><td>' +
+            '<select data-teacher-for="' + c.id + '" aria-label="معلمة ' + UI.esc(c.childName) + '">' + optFor(c.teacherEmail) + '</select>' +
+            '</td></tr>').join('') + '</tbody></table></div>'
+        : '<p class="small muted">مفيش أطفال مسجلين لسه.</p>';
+
+      body.innerHTML = summary + table;
+    } catch (e) {
+      body.innerHTML = '<p class="small">' + UI.esc(e.message || 'مش قادر أجيب البيانات.') + '</p>';
+    }
+  }
+
+  document.getElementById('teachersBtn').addEventListener('click', () => {
+    document.getElementById('teachersDialog').showModal();
+    openTeachers();
+  });
+
+  document.addEventListener('change', async (e) => {
+    const sel = e.target.closest('[data-teacher-for]');
+    if (!sel) return;
+    const id = sel.getAttribute('data-teacher-for');
+    sel.disabled = true;
+    try {
+      await Account.setChildTeacher(id, sel.value);
+      UI.toast(sel.value ? 'الطفل اتحوّل للمعلمة' : 'اتشال تعيين المعلمة', 'ok');
+      await openTeachers();
+      render();
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أحفظ التعيين', 'err');
+      sel.disabled = false;
     }
   });
 
@@ -729,7 +1016,101 @@
     await render();
   });
 
-  if (appBox.hidden === false) await render();
+  /* ---------------- فريق الحضانة ---------------- */
+  function roleOptions(current) {
+    return [['teacher', 'معلمة'], ['director', 'مديرة الحضانة'], ['admin', 'أدمن']]
+      .map(pair => '<option value="' + pair[0] + '"' + (pair[0] === current ? ' selected' : '') + '>' + pair[1] + '</option>')
+      .join('');
+  }
+
+  async function renderStaff() {
+    const box = document.getElementById('staffList');
+    box.innerHTML = '<p class="small muted">بنحمّل…</p>';
+    try {
+      const list = await Account.staffList();
+      if (!list.length) { box.innerHTML = '<p class="small muted">مفيش حد في الفريق لسه.</p>'; return; }
+      box.innerHTML = list.map(s =>
+        '<div class="pay-row">' +
+          '<div class="pay-main">' +
+            '<strong>' + UI.esc(s.name || s.email) + '</strong>' +
+            '<div class="small muted" dir="ltr" style="text-align:start">' + UI.esc(s.email) + '</div>' +
+            '<div class="small muted">' + UI.esc(Account.roleLabel(s.role)) + (s.active ? '' : ' — موقوف') + '</div>' +
+          '</div>' +
+          '<div style="display:grid;gap:6px;justify-items:start">' +
+            '<select data-role-for="' + UI.esc(s.email) + '" aria-label="الدور">' + roleOptions(s.role) + '</select>' +
+            '<button class="btn btn-ghost btn-sm" type="button" data-active-for="' + UI.esc(s.email) + '" data-active="' + (s.active ? '1' : '0') + '">' + (s.active ? 'إيقاف' : 'تفعيل') + '</button>' +
+          '</div>' +
+        '</div>').join('');
+
+      box.querySelectorAll('[data-role-for]').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          try {
+            await Account.staffSetRole(sel.getAttribute('data-role-for'), sel.value);
+            UI.toast('اتغير الدور', 'ok');
+          } catch (err) {
+            UI.toast(err.message, 'err');
+          }
+          await renderStaff();
+        });
+      });
+      box.querySelectorAll('[data-active-for]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const wasActive = btn.getAttribute('data-active') === '1';
+          try {
+            await Account.staffSetActive(btn.getAttribute('data-active-for'), !wasActive);
+            UI.toast(wasActive ? 'اتوقف الحساب' : 'اتفعل الحساب', 'ok');
+          } catch (err) {
+            UI.toast(err.message, 'err');
+          }
+          await renderStaff();
+        });
+      });
+    } catch (err) {
+      box.innerHTML = '<p class="small muted" style="color:var(--bad)">' + UI.esc(err.message) + '</p>';
+    }
+  }
+
+  const staffBtnEl = document.getElementById('staffBtn');
+  if (staffBtnEl) staffBtnEl.addEventListener('click', () => {
+    document.getElementById('staffDialog').showModal();
+    renderStaff();
+  });
+
+  const sfGen = document.getElementById('sfGen');
+  if (sfGen) sfGen.addEventListener('click', () => {
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let out = '';
+    for (let i = 0; i < 9; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    document.getElementById('sfPass').value = out;
+  });
+
+  const sfAdd = document.getElementById('sfAdd');
+  if (sfAdd) sfAdd.addEventListener('click', async () => {
+    const email = document.getElementById('sfEmail').value.trim();
+    const name = document.getElementById('sfName').value.trim();
+    const picked = document.getElementById('sfRole').value;
+    const pass = document.getElementById('sfPass').value;
+    if (!email) { UI.toast('اكتب الإيميل الأول', 'err'); return; }
+    if (pass && pass.length < 6) { UI.toast('الباسورد 6 حروف أو أرقام على الأقل', 'err'); return; }
+    sfAdd.disabled = true;
+    try {
+      let created = null;
+      if (pass) created = await Account.createUser(email, pass);
+      await Account.staffAdd(email, name, picked);
+      let msg = 'اتضاف للفريق';
+      if (created && created.alreadyExists) msg = 'الإيميل ده كان مسجل قبل كده، دوره اتضاف. يدخل بباسورده القديم.';
+      else if (created && created.needsConfirm) msg = 'الحساب اتعمل، بس لازم يأكد الإيميل قبل ما يدخل.';
+      UI.toast(msg, 'ok');
+      document.getElementById('sfName').value = '';
+      document.getElementById('sfEmail').value = '';
+      document.getElementById('sfPass').value = '';
+      await renderStaff();
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أضيفه', 'err');
+    } finally {
+      sfAdd.disabled = false;
+    }
+  });
 })();
 </script>
 </body>

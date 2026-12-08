@@ -29,7 +29,6 @@
       <a href="parent.html">دخول الأهل</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
-      <a href="dashboard.html">لوحة الإدارة</a>
     </nav>
   </div>
 </header>
@@ -77,22 +76,17 @@
 
   <div class="card" style="margin-top:22px">
     <h2 style="margin-bottom:4px">ارفع إيصال التحويل</h2>
-    <p class="small muted">محتاجين رقم الموبايل ورقم المتابعة عشان نعرف الإيصال لطفل مين.</p>
+    <p class="small muted">بنعرف الإيصال لطفل مين من حساب الأهل اللي داخل بيه.</p>
 
     <form id="payForm" novalidate>
       <div class="error-summary" role="alert" aria-live="assertive"></div>
 
       <div id="identifyFields">
-        <div class="field">
-          <label for="payPhone">رقم الموبايل <span class="req">*</span></label>
-          <input type="tel" id="payPhone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel">
-          <div class="error-msg" role="alert"></div>
+        <div class="notice info" style="margin-bottom:12px">
+          <span class="ico" aria-hidden="true"><span data-icon="info"></span></span>
+          <div>عشان نعرف الإيصال لطفل مين، لازم تكون داخل بحساب الأهل الأول.</div>
         </div>
-        <div class="field">
-          <label for="payRef">رقم المتابعة <span class="req">*</span></label>
-          <input type="text" id="payRef" placeholder="TL-26-0001" dir="ltr" style="text-align:start" autocomplete="off">
-          <div class="error-msg" role="alert"></div>
-        </div>
+        <a class="btn btn-primary btn-block" href="parent.html" style="margin-bottom:16px">ادخل بحساب الأهل</a>
       </div>
 
       <div id="sessionNote" hidden></div>
@@ -172,6 +166,7 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/db.js"></script>
+<script src="assets/js/account.js"></script>
 <script src="assets/js/app.js"></script>
 <script>
 (async function () {
@@ -220,23 +215,20 @@
   if (settings.fee) amountInput.placeholder = String(settings.fee);
 
   /* لو داخل بحساب الأهل، نعرف الطفل تلقائيًا */
-  const saved = DB.getParentSession();
-  if (saved) {
-    session = saved;
+  if (Account.current()) {
     try {
-      const bundle = await DB.findChildByPhoneAndRef(saved.phone, saved.ref);
-      if (bundle) {
-        sessionChild = bundle.child;
+      const kids = await Account.myChildren();
+      if (kids.length) {
+        sessionChild = kids[0].child;
         identifyFields.hidden = true;
         sessionNote.hidden = false;
         sessionNote.innerHTML = '<div class="notice info"><span class="ico" aria-hidden="true"><span data-icon="baby"></span></span><div>' +
-          'هترفع الإيصال لـ <strong>' + UI.esc(sessionChild.childName) + '</strong> ' +
-          '<span class="ref-code">' + UI.esc(sessionChild.ref) + '</span></div></div>';
+          'هترفع الإيصال لـ <strong>' + UI.esc(sessionChild.childName) + '</strong></div></div>';
         if (sessionChild.monthlyTotal != null) amountInput.value = sessionChild.monthlyTotal;
         else if (settings.fee) amountInput.value = settings.fee;
       }
     } catch (e) {
-      session = null;
+      sessionChild = null;
     }
   }
 
@@ -257,16 +249,9 @@
     e.preventDefault();
     UI.clearAllErrors(form);
     const problems = [];
-    let phone = session ? session.phone : '';
-    let ref = session ? session.ref : '';
 
     if (!sessionChild) {
-      const phoneInput = document.getElementById('payPhone');
-      const refInput = document.getElementById('payRef');
-      if (!UI.isEgyptMobile(phoneInput.value)) { UI.setError(phoneInput, 'اكتب رقم الموبايل صح (11 رقم يبدأ بـ 01).'); problems.push('رقم الموبايل مش صحيح.'); }
-      if (!refInput.value.trim()) { UI.setError(refInput, 'اكتب رقم المتابعة.'); problems.push('رقم المتابعة مطلوب.'); }
-      phone = UI.cleanNumber(phoneInput.value);
-      ref = refInput.value.trim().toUpperCase();
+      problems.push('ادخل بحساب الأهل الأول عشان نعرف الإيصال لطفل مين.');
     }
     if (!fileData) { UI.setError(fileInput, 'اختار صورة الإيصال الأول.'); problems.push('صورة الإيصال مطلوبة.'); }
     if (problems.length) { UI.showSummary(form, problems); return; }
@@ -275,9 +260,7 @@
     btn.disabled = true;
     btn.textContent = 'بنرفع…';
     try {
-      const bundle = await DB.submitPayment({
-        phone: phone,
-        ref: ref,
+      const bundle = await Account.submitPayment(sessionChild.id, {
         period: monthInput.value,
         amount: amountInput.value,
         method: document.getElementById('payMethod').value,
@@ -285,11 +268,10 @@
         dataUrl: fileData,
         blob: DB.isCloud ? UI.dataUrlToBlob(fileData) : null
       });
-      DB.saveParentSession(phone, ref);
       form.hidden = true;
       document.getElementById('paySuccess').hidden = false;
       document.getElementById('paySuccessText').textContent =
-        'إيصال ' + bundle.child.childName + ' (' + bundle.child.ref + ') اتسجل لشهر ' +
+        'إيصال ' + bundle.child.childName + ' اتسجل لشهر ' +
         UI.monthLabel(monthInput.value) + '، وحالته دلوقتي بانتظار تأكيد الحضانة.';
       document.getElementById('paySuccessChips').innerHTML = UI.chipPayment(bundle.child.payment);
       window.scrollTo({ top: 0, behavior: 'smooth' });
