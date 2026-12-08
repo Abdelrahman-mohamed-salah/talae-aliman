@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>دخول الأهل — حضانة طلائع الإيمان</title>
+<title>حسابي — حضانة طلائع الإيمان</title>
 <meta name="theme-color" content="#c62f89">
 <link rel="icon" href="assets/img/logo.jpg">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,7 +31,7 @@
       <a href="index.html">الرئيسية</a>
       <a href="about.html">عن الحضانة</a>
       <a href="register.html">سجّل طفلك</a>
-      <a href="parent.html">دخول الأهل</a>
+      <a href="login.html">دخول</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
     </nav>
@@ -39,47 +39,25 @@
 </header>
 
 <main id="main" class="wrap">
-  <!-- تسجيل الدخول -->
-  <section id="loginView" hidden>
-    <div class="card login-card">
-      <h1 style="margin-bottom:4px">دخول الأهل</h1>
-      <p class="muted">ادخل بإيميلك والباسورد اللي عملت بيهم الحساب وقت التسجيل.</p>
-
-      <form id="accountForm" novalidate>
-        <div class="error-summary" role="alert" aria-live="assertive"></div>
-        <div class="field">
-          <label for="accEmail">الإيميل <span class="req">*</span></label>
-          <input type="email" id="accEmail" dir="ltr" style="text-align:start" autocomplete="username" placeholder="name@example.com">
-          <div class="error-msg" role="alert"></div>
-        </div>
-        <div class="field">
-          <label for="accPass">الباسورد <span class="req">*</span></label>
-          <input type="password" id="accPass" dir="ltr" style="text-align:start" autocomplete="current-password">
-          <div class="error-msg" role="alert"></div>
-        </div>
-        <button class="btn btn-primary btn-block" type="submit">دخول</button>
-      </form>
-
-      <p class="small muted" style="margin-top:14px">
-        نسيت الباسورد؟ <a href="#" id="toForgot">ابعتلي رابط استعادة</a>
-      </p>
-      <p class="small muted">لسه مسجلتش؟ <a href="register.html">سجّل طفلك من هنا</a>.</p>
+  <!-- حسابي: ليستة أطفالي -->
+  <section id="kidsView" hidden>
+    <div class="page-head">
+      <div>
+        <h1 style="margin-bottom:4px">حسابي</h1>
+        <span class="small muted" id="whoAmI"></span>
+      </div>
+      <div style="display:grid;gap:8px;justify-items:end">
+        <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">تسجيل الخروج</button>
+      </div>
     </div>
 
-    <div class="card login-card" id="forgotCard" hidden style="margin-top:14px">
-      <h2 style="margin-bottom:6px;font-size:1.1rem">استعادة الباسورد</h2>
-      <p class="muted small">اكتب إيميلك وهنبعتلك رابط تعمل بيه باسورد جديد. لو الإيميل مش مسجل عندنا مش هيوصلك حاجة.</p>
-      <form id="forgotForm" novalidate>
-        <div class="field">
-          <label for="fgEmail">الإيميل</label>
-          <input type="email" id="fgEmail" dir="ltr" style="text-align:start" autocomplete="username">
-          <div class="error-msg" role="alert"></div>
-        </div>
-        <button class="btn btn-primary btn-block" type="submit">ابعتلي الرابط</button>
-      </form>
-      <p class="small muted" style="margin-top:12px">
-        وممكن كمان تكلم الحضانة، والإدارة تعملك باسورد مؤقت من لوحة الحضانة.
-      </p>
+    <div class="card">
+      <h2 style="margin-bottom:4px">أطفالي</h2>
+      <p class="small muted" style="margin:0 0 12px">دوس على اسم الطفل عشان تفتح ملفه.</p>
+      <div id="kidsList"></div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn btn-primary" type="button" id="addChildBtn">إضافة طفل جديد</button>
+      </div>
     </div>
   </section>
 
@@ -88,8 +66,7 @@
     <div class="page-head">
       <div class="child-hero" id="childHero"></div>
       <div style="display:grid;gap:8px;justify-items:end">
-        <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn">تسجيل الخروج</button>
-        <span class="small muted" id="whoAmI"></span>
+        <button class="btn btn-ghost btn-sm" type="button" id="backToKids">رجوع لحسابي</button>
       </div>
     </div>
 
@@ -136,6 +113,81 @@
     </div>
   </section>
 </main>
+
+<!-- إضافة طفل جديد -->
+<dialog id="addChildDialog" aria-labelledby="acTitle">
+  <div class="dialog-body">
+  <div class="dialog-head">
+    <h2 id="acTitle">إضافة طفل جديد</h2>
+    <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+  </div>
+  <form id="addChildForm" novalidate>
+    <div class="field">
+      <label for="acName">اسم الطفل <span class="req">*</span></label>
+      <input type="text" id="acName" autocomplete="off" placeholder="اسم الطفل زي شهادة الميلاد">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="acBirth">تاريخ الميلاد</label>
+      <input type="date" id="acBirth" dir="ltr">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="acGroup">المجموعة</label>
+      <select id="acGroup"></select>
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <span class="label" id="acGenderLabel">النوع</span>
+      <div class="radio-row" role="radiogroup" aria-labelledby="acGenderLabel">
+        <label class="radio-pill"><input type="radio" name="acGender" value="male" checked><span>ولد</span></label>
+        <label class="radio-pill"><input type="radio" name="acGender" value="female"><span>بنت</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label" id="acBusLabel">هل تحب الباص؟</span>
+      <div class="radio-row" role="radiogroup" aria-labelledby="acBusLabel">
+        <label class="radio-pill"><input type="radio" name="acBus" value="no" checked><span>لا</span></label>
+        <label class="radio-pill"><input type="radio" name="acBus" value="yes"><span>أيوه</span></label>
+      </div>
+    </div>
+    <div class="field" id="acRouteField" hidden>
+      <label for="acRoute">خط الباص <span class="req">*</span></label>
+      <select id="acRoute"></select>
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="total-box" style="margin-bottom:14px">
+      <span class="label">الإجمالي الشهري</span>
+      <span class="v" id="acTotal">—</span>
+      <span class="sub" id="acTotalNote">مصروفات الحضانة شهريًا، من غير باص.</span>
+    </div>
+    <div class="field">
+      <label for="acAllergies">حساسية / ملاحظات طبية</label>
+      <input type="text" id="acAllergies" placeholder="اختياري">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="acParent">اسم ولي الأمر <span class="req">*</span></label>
+      <input type="text" id="acParent" autocomplete="name">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="acPhone">رقم الموبايل <span class="req">*</span></label>
+      <input type="tel" id="acPhone" inputmode="numeric" dir="ltr" style="text-align:start" placeholder="01xxxxxxxxx">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="acAddress">العنوان</label>
+      <input type="text" id="acAddress">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" type="submit" id="acSave">أضف الطفل</button>
+      <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+    </div>
+  </form>
+  </div>
+</dialog>
 
 <!-- رفع إيصال التحويل -->
 <dialog id="receiptDialog" aria-labelledby="rdTitle">
@@ -222,19 +274,40 @@
   let messages = [];
   let receiptData = '';
 
-  const loginView = document.getElementById('loginView');
+  const kidsView = document.getElementById('kidsView');
   const childView = document.getElementById('childView');
   const notFound = document.getElementById('notFound');
 
   function groupName(id) { return UI.groupLabel(id, settings.ageGroups); }
 
-  function showLogin() {
+  function renderKids() {
+    const box = document.getElementById('kidsList');
+    if (!box) return;
+    if (!kids.length) {
+      box.innerHTML = '<div class="empty" style="padding:18px 8px">' +
+        '<p style="margin:0">مفيش أطفال على حسابك لسه. دوس "إضافة طفل جديد" تحت.</p></div>';
+      return;
+    }
+    box.innerHTML = kids.map(b => {
+      const c = b.child;
+      const meta = [groupName(c.ageGroup), c.busNeeded ? ('باص' + (c.busArea ? ' — ' + c.busArea : '')) : ''].filter(Boolean).join(' • ');
+      return '<button class="kid-row" type="button" data-kid="' + UI.esc(c.id) + '">' +
+        '<span class="kid-main">' +
+          '<span class="kid-name">' + UI.esc(c.childName) + '</span>' +
+          '<span class="kid-meta">' + UI.esc(meta) + '</span>' +
+        '</span>' +
+        '<span class="kid-side">' + UI.chipStatus(c.status) + '<span class="kid-go">افتح الملف ›</span></span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function showKids() {
     child = null;
-    kids = [];
-    loginView.hidden = false;
+    kidsView.hidden = false;
     childView.hidden = true;
     notFound.hidden = true;
-    document.getElementById('forgotCard').hidden = true;
+    renderKids();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function readPending() {
@@ -374,11 +447,10 @@
     child = bundle.child;
     payments = bundle.payments || [];
     messages = bundle.messages || [];
-    loginView.hidden = true;
+    kidsView.hidden = true;
     notFound.hidden = true;
     childView.hidden = false;
 
-    document.getElementById('whoAmI').textContent = account ? 'داخل بحساب: ' + account.email : '';
     renderPush();
     renderAttendance(bundle.attendance || []);
     renderNotes(bundle.notes || []);
@@ -474,81 +546,31 @@
       }
     }
     kids = await Account.myChildren();
-    if (!kids.length) {
-      showLogin();
-      UI.toast('حسابك جاهز، بس مفيش ملف طفل عليه. كلّم الحضانة.', 'err');
-      return;
-    }
-    const pick = added ? (kids.filter(b => b.child.id === added.child.id)[0] || kids[kids.length - 1]) : kids[0];
-    await showChild(pick);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showKids();
     if (added) UI.toast('اتضاف الطفل على حسابك', 'ok');
   }
-
-  /* ---------------- دخول ---------------- */
-  document.getElementById('accountForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    UI.clearAllErrors(form);
-    const emailEl = document.getElementById('accEmail');
-    const passEl = document.getElementById('accPass');
-    let bad = false;
-    if (!emailEl.value.trim()) { UI.setError(emailEl, 'اكتب الإيميل.'); bad = true; }
-    if (!passEl.value) { UI.setError(passEl, 'اكتب الباسورد.'); bad = true; }
-    if (bad) return;
-
-    const btn = form.querySelector('button[type="submit"]');
-    btn.disabled = true;
-    btn.textContent = 'بندخل…';
-    try {
-      await Account.signIn(emailEl.value, passEl.value);
-      account = Account.current();
-      passEl.value = '';
-      await openAccount();
-    } catch (err) {
-      UI.showSummary(form, [err.message || 'مش قادر أسجل الدخول.']);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'دخول';
-    }
-  });
-
-  /* ---------------- استعادة الباسورد ---------------- */
-  document.getElementById('toForgot').addEventListener('click', e => {
-    e.preventDefault();
-    const card = document.getElementById('forgotCard');
-    card.hidden = !card.hidden;
-    if (!card.hidden) {
-      document.getElementById('fgEmail').value = document.getElementById('accEmail').value.trim();
-      document.getElementById('fgEmail').focus();
-    }
-  });
-
-  document.getElementById('forgotForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const el = document.getElementById('fgEmail');
-    UI.clearAllErrors(form);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value.trim())) { UI.setError(el, 'اكتب إيميل صح.'); return; }
-    const btn = form.querySelector('button[type="submit"]');
-    btn.disabled = true;
-    try {
-      await Account.recover(el.value);
-      document.getElementById('forgotCard').hidden = true;
-      UI.toast('لو الإيميل ده مسجل عندنا، هيوصلك رابط على الإيميل', 'ok');
-    } catch (err) {
-      UI.toast(err.message || 'مش قادر أبعت الرابط دلوقتي', 'err');
-    } finally {
-      btn.disabled = false;
-    }
-  });
 
   /* ---------------- خروج ---------------- */
   document.getElementById('logoutBtn').addEventListener('click', () => {
     Account.signOut();
+    if (DB.adminSignOut) DB.adminSignOut();
     account = null;
-    showLogin();
-    UI.toast('خرجت من الحساب', 'ok');
+    kids = [];
+    location.replace('login.html');
+  });
+
+  /* رجوع من ملف الطفل لليستة */
+  document.getElementById('backToKids').addEventListener('click', showKids);
+
+  /* فتح ملف الطفل من الليستة */
+  document.getElementById('kidsList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-kid]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-kid');
+    const bundle = kids.filter(b => b.child.id === id)[0];
+    if (!bundle) return;
+    showChild(bundle);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   /* ---------------- رفع الإيصال ---------------- */
@@ -602,22 +624,116 @@
   /* ---------------- الـ service worker (للإشعارات) ---------------- */
   if (window.Push) Push.registerSW();
 
-  /* ---------------- البداية ---------------- */
-  const signedIn = Account.current();
-  if (signedIn) {
-    account = signedIn;
-    try {
-      await openAccount();
-    } catch (err) {
-      Account.signOut();
-      account = null;
-      showLogin();
-      UI.toast(err.message || 'مش قادر أفتح حسابك دلوقتي.', 'err');
-    }
-    return;
+  /* ---------------- إضافة طفل جديد ---------------- */
+  const addDlg = document.getElementById('addChildDialog');
+  const addForm = document.getElementById('addChildForm');
+  const acRoute = document.getElementById('acRoute');
+  const acRouteField = document.getElementById('acRouteField');
+  const fee = Number(settings.fee) || 0;
+
+  function acBusWanted() {
+    const picked = addForm.querySelector('input[name="acBus"]:checked');
+    return !!picked && picked.value === 'yes';
   }
 
-  showLogin();
+  function acRoutePrice() {
+    const r = (DB.BUS_ROUTES || []).filter(x => x.name === acRoute.value)[0];
+    return r ? Number(r.price) : 0;
+  }
+
+  function acSync() {
+    const wanted = acBusWanted();
+    acRouteField.hidden = !wanted;
+    if (!wanted) acRoute.value = '';
+    const price = wanted && acRoute.value ? acRoutePrice() : 0;
+    const total = fee + price;
+    document.getElementById('acTotal').textContent = total + ' جنيه';
+    document.getElementById('acTotalNote').textContent = !wanted
+      ? 'مصروفات الحضانة شهريًا، من غير باص.'
+      : (acRoute.value
+        ? 'الحضانة ' + fee + ' + الباص ' + price + ' شهريًا.'
+        : 'دي مصروفات الحضانة بس — اختار خط الباص عشان يتضاف أجره.');
+  }
+
+  function openAddChild() {
+    addForm.reset();
+    UI.clearAllErrors(addForm);
+    const first = kids[0] ? kids[0].child : null;
+    document.getElementById('acParent').value = first ? (first.parentName || '') : '';
+    document.getElementById('acPhone').value = first ? (first.phone || '') : '';
+    document.getElementById('acAddress').value = first ? (first.address || '') : '';
+    document.getElementById('acGroup').innerHTML = '<option value="">— اختار —</option>' +
+      (settings.ageGroups || []).map(g => '<option value="' + UI.esc(g.id) + '">' + UI.esc(g.label) + '</option>').join('');
+    acRoute.innerHTML = '<option value="">— اختار الخط —</option>' +
+      (DB.BUS_ROUTES || []).map(r => '<option value="' + UI.esc(r.name) + '">' + UI.esc(r.name) + ' — ' + r.price + ' جنيه</option>').join('');
+    acSync();
+    addDlg.showModal();
+  }
+
+  document.getElementById('addChildBtn').addEventListener('click', openAddChild);
+  UI.$$('input[name="acBus"]').forEach(r => r.addEventListener('change', acSync));
+  acRoute.addEventListener('change', acSync);
+
+  addForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    UI.clearAllErrors(addForm);
+    const nameEl = document.getElementById('acName');
+    const parentEl = document.getElementById('acParent');
+    const phoneEl = document.getElementById('acPhone');
+    let bad = false;
+    if (!nameEl.value.trim()) { UI.setError(nameEl, 'اكتب اسم الطفل.'); bad = true; }
+    if (!parentEl.value.trim()) { UI.setError(parentEl, 'اكتب اسم ولي الأمر.'); bad = true; }
+    if (!/^01[0125][0-9]{8}$/.test(phoneEl.value.replace(/[^0-9]/g, ''))) { UI.setError(phoneEl, 'اكتب رقم موبايل مصري صح (01xxxxxxxxx).'); bad = true; }
+    if (acBusWanted() && !acRoute.value) { UI.setError(acRoute, 'اختار خط الباص.'); bad = true; }
+    if (bad) return;
+
+    const btn = document.getElementById('acSave');
+    btn.disabled = true;
+    btn.textContent = 'بنضيف…';
+    try {
+      const genderEl = addForm.querySelector('input[name="acGender"]:checked');
+      const payload = {
+        childName: nameEl.value.trim(),
+        birthDate: document.getElementById('acBirth').value || '',
+        gender: genderEl ? genderEl.value : '',
+        ageGroup: document.getElementById('acGroup').value || '',
+        allergies: document.getElementById('acAllergies').value.trim(),
+        busNeeded: acBusWanted(),
+        busArea: acBusWanted() ? acRoute.value : '',
+        service: 'nursery',
+        monthlyTotal: fee + (acBusWanted() && acRoute.value ? acRoutePrice() : 0),
+        parentName: parentEl.value.trim(),
+        phone: phoneEl.value,
+        address: document.getElementById('acAddress').value.trim()
+      };
+      await Account.registerChild(payload);
+      kids = await Account.myChildren();
+      addDlg.close();
+      showKids();
+      UI.toast('اتضاف الطفل على حسابك', 'ok');
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أضيف الطفل دلوقتي.', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'أضف الطفل';
+    }
+  });
+
+  /* ---------------- البداية ---------------- */
+  const signedIn = Account.current();
+  if (!signedIn) {
+    location.replace('login.html');
+    return;
+  }
+  account = signedIn;
+  document.getElementById('whoAmI').textContent = 'داخل بحساب: ' + account.email;
+  try {
+    await openAccount();
+    if (new URLSearchParams(location.search).get('add') === '1') openAddChild();
+  } catch (err) {
+    UI.toast(err.message || 'مش قادر أفتح حسابك دلوقتي.', 'err');
+    setTimeout(() => { Account.signOut(); location.replace('login.html'); }, 1500);
+  }
 })();
 </script>
 </body>

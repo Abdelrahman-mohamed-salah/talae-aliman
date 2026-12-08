@@ -27,7 +27,7 @@
       <a href="index.html">الرئيسية</a>
       <a href="about.html">عن الحضانة</a>
       <a href="register.html">سجّل طفلك</a>
-      <a href="parent.html">دخول الأهل</a>
+      <a href="login.html">دخول</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
     </nav>
@@ -36,24 +36,15 @@
 
 <main id="main" class="wrap">
 
-  <!-- تسجيل دخول المعلمة (وضع الأونلاين) -->
+  <!-- الحساب داخل بس مش من فريق الحضانة -->
   <section id="adminLogin" hidden>
     <div class="card login-card">
-      <h1 style="margin-bottom:4px">دخول لوحة الحضانة</h1>
-      <p class="muted">ادخل بإيميلك وباسورد حسابك. البيانات محمية، ومحدش يقدر يفتحها غير حسابات الفريق المسجلين في قاعدة البيانات.</p>
-      <form id="adminLoginForm" novalidate>
-        <div class="field">
-          <label for="adminEmail">الإيميل</label>
-          <input type="email" id="adminEmail" dir="ltr" style="text-align:start" autocomplete="username" placeholder="name@example.com">
-        </div>
-        <div class="field">
-          <label for="adminPass">الباسورد</label>
-          <input type="password" id="adminPass" dir="ltr" style="text-align:start" autocomplete="current-password">
-        </div>
-        <p class="error-msg" id="adminLoginMsg" role="alert" style="margin:0 0 12px;color:var(--bad)"></p>
-        <button class="btn btn-primary btn-block" type="submit">دخول</button>
-      </form>
-      <p class="small muted" style="margin-top:14px">مش حساب المعلمة؟ <a href="index.html">رجوع للموقع</a></p>
+      <h1 style="margin-bottom:6px">الحساب ده مش من فريق الحضانة</h1>
+      <p class="muted" id="adminLoginMsg">اللوحة دي للفريق بس: الأدمن والمديرة والمعلمة. لو انت ولي أمر، ملف أطفالك في صفحة حسابك.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="parent.html">افتح حسابي كولي أمر</a>
+        <button class="btn btn-ghost" type="button" id="switchAccountBtn">دخول بحساب تاني</button>
+      </div>
     </div>
   </section>
 
@@ -312,7 +303,7 @@
       <a href="index.html">الرئيسية</a>
       <a href="about.html">عن الحضانة</a>
       <a href="register.html">سجّل طفلك</a>
-      <a href="parent.html">دخول الأهل</a>
+      <a href="login.html">دخول</a>
       <span class="demo-badge" data-mode-badge>نسخة تجريبية — البيانات محفوظة على الجهاز</span>
     </div>
   </div>
@@ -339,7 +330,7 @@
 
   const loginBox = document.getElementById('adminLogin');
   const appBox = document.getElementById('adminApp');
-  const loginForm = document.getElementById('adminLoginForm');
+
 
   /* الدور بيتحدد من قاعدة البيانات (admin / director / teacher)، مش من المتصفح */
   let role = null;
@@ -378,10 +369,8 @@
   async function enterApp(email) {
     role = await Account.myRole();
     if (!role) {
-      DB.adminSignOut();
+      /* مش من الفريق: منمسحش جلسته، بنوريه مكان حسابه */
       showLogin();
-      const msg = document.getElementById('adminLoginMsg');
-      if (msg) msg.textContent = 'الحساب ده مش مضاف في فريق الحضانة. كلّم الإدارة.';
       return false;
     }
     showApp();
@@ -390,13 +379,14 @@
     return true;
   }
 
-  /* ------------------------- تسجيل دخول الأدمن ------------------------- */
+  /* ------------------------- الدخول ------------------------- */
+  /* الدخول بقى من صفحة واحدة للكل؛ هنا بس بنتأكد من الجلسة والدور */
   if (DB.isCloud) {
     const s = DB.adminSession();
-    if (s) {
-      if (await enterApp(s.email)) await render();
-    } else {
-      showLogin();
+    if (!s) {
+      location.replace('login.html');
+    } else if (await enterApp(s.email)) {
+      await render();
     }
   } else {
     role = 'admin';
@@ -406,37 +396,18 @@
     await render();
   }
 
-  loginForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const msg = document.getElementById('adminLoginMsg');
-    const emailInput = document.getElementById('adminEmail');
-    const passInput = document.getElementById('adminPass');
-    msg.textContent = '';
-    if (!emailInput.value.trim() || !passInput.value) {
-      msg.textContent = 'اكتب الإيميل والباسورد.';
-      return;
-    }
-    const btn = loginForm.querySelector('button[type="submit"]');
-    btn.disabled = true;
-    btn.textContent = 'بندخل…';
-    try {
-      const s = await DB.adminSignIn(emailInput.value, passInput.value);
-      emailInput.value = '';
-      passInput.value = '';
-      if (!(await enterApp(s.email))) return;
-      await render();
-    } catch (err) {
-      msg.textContent = err.message || 'مش قادر أسجل الدخول.';
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'دخول';
-    }
+  const switchBtn = document.getElementById('switchAccountBtn');
+  if (switchBtn) switchBtn.addEventListener('click', () => {
+    Account.signOut();
+    DB.adminSignOut();
+    location.replace('login.html');
   });
 
   const logoutBtn = document.getElementById('adminLogout');
   if (logoutBtn) logoutBtn.addEventListener('click', () => {
+    Account.signOut();
     DB.adminSignOut();
-    showLogin();
+    location.replace('login.html');
   });
 
   /* ------------------------------ الفلاتر ------------------------------ */

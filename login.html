@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول — حضانة طلائع الإيمان</title>
+<meta name="theme-color" content="#c62f89">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلائع الإيمان">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="حضانة طلائع الإيمان — الصفحة الرئيسية">
+      <img class="brand-logo" src="assets/img/logo.jpg" alt="شعار حضانة طلائع الإيمان" width="620" height="441">
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">
+      <span aria-hidden="true">☰</span> القائمة
+    </button>
+    <nav class="nav" id="mainNav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="register.html">سجّل طفلك</a>
+      <a href="login.html">دخول</a>
+      <a href="payments.html">المصروفات</a>
+      <a href="bus.html">الباص</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section id="loginView">
+    <div class="card login-card">
+      <h1 style="margin-bottom:4px">دخول</h1>
+      <p class="muted" style="margin-top:0">حساب واحد للكل: الأهل والإدارة والمعلمات. بنعرف دورك من الحساب نفسه.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="lgEmail">الإيميل <span class="req">*</span></label>
+          <input type="email" id="lgEmail" dir="ltr" style="text-align:start" autocomplete="username" placeholder="name@example.com">
+          <div class="error-msg" role="alert"></div>
+        </div>
+        <div class="field">
+          <label for="lgPass">الباسورد <span class="req">*</span></label>
+          <input type="password" id="lgPass" dir="ltr" style="text-align:start" autocomplete="current-password">
+          <div class="error-msg" role="alert"></div>
+        </div>
+        <div class="error-summary" role="alert" aria-live="assertive" id="loginMsg"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
+      </form>
+
+      <p class="small muted" style="margin-top:14px">
+        نسيت الباسورد؟ <a href="#" id="toForgot">ابعتلي رابط استعادة</a>
+      </p>
+      <p class="small muted">لسه مسجلتش؟ <a href="register.html">سجّل طفلك من هنا</a>.</p>
+
+      <div class="guest-inline">
+        <a class="btn btn-ghost btn-block" href="index.html" id="guestBtn">دخول كضيف</a>
+        <p class="small muted" style="margin:6px 0 0">من غير حساب: تتفرج على الموقع وخطوط الباص والأسعار، من غير ما تشوف بيانات أي حد.</p>
+      </div>
+    </div>
+
+    <div class="card login-card" id="forgotCard" hidden style="margin-top:14px">
+      <h2 style="margin-bottom:6px;font-size:1.1rem">استعادة الباسورد</h2>
+      <p class="muted small">اكتب إيميلك وهنبعتلك رابط تعمل بيه باسورد جديد. لو الإيميل مش مسجل عندنا مش هيوصلك حاجة.</p>
+      <form id="forgotForm" novalidate>
+        <div class="field">
+          <label for="fgEmail">الإيميل</label>
+          <input type="email" id="fgEmail" dir="ltr" style="text-align:start" autocomplete="username">
+          <div class="error-msg" role="alert"></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">ابعتلي الرابط</button>
+      </form>
+      <p class="small muted" style="margin-top:12px">
+        وممكن كمان تكلم الحضانة، والإدارة تعملك باسورد مؤقت من لوحة الحضانة.
+      </p>
+    </div>
+
+  </section>
+</main></main>
+
+<!-- رفع إيصال التحويل -->
+<dialog id="receiptDialog" aria-labelledby="rdTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="rdTitle">ارفع إيصال التحويل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div class="notice">
+      <span class="ico" aria-hidden="true"><span data-icon="info"></span></span>
+      <div>الموقع بيسجّل الإيصال بس، ومش بيخصم أي مبلغ. التحويل بيتم من محفظتك لمحفظة الحضانة.</div>
+    </div>
+    <div class="field">
+      <label for="receiptFile">صورة الإيصال <span class="req">*</span></label>
+      <label class="btn btn-ghost btn-sm file-btn" for="receiptFile">اختار صورة الإيصال</label>
+      <input type="file" id="receiptFile" accept="image/*" class="sr-only">
+      <div class="hint" id="receiptFileName">صوّر شاشة التحويل من تطبيق المحفظة، أو صورة الإيصال الورقي.</div>
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="receiptMonth">عن شهر <span class="req">*</span></label>
+      <input type="month" id="receiptMonth">
+    </div>
+    <div class="field">
+      <label for="receiptAmount">المبلغ المحوّل (بالجنيه) <span class="req">*</span></label>
+      <input type="number" id="receiptAmount" inputmode="numeric" min="0" step="50" placeholder="300">
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="receiptMethod">طريقة التحويل</label>
+      <select id="receiptMethod">
+        <option value="wallet">محفظة موبايل</option>
+        <option value="cash">كاش في الحضانة</option>
+        <option value="other">طريقة تانية</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="receiptNote">ملاحظة <span class="optional">(اختياري)</span></label>
+      <input type="text" id="receiptNote" placeholder="مثال: تحويل من محفظة والده">
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" type="button" id="receiptSend">إرسال الإيصال</button>
+      <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+    </div>
+  </div>
+</dialog>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong data-name>حضانة طلائع الإيمان</strong>
+      <div class="small muted" data-set="address">يُضاف من إعدادات الحضانة</div>
+      <div class="small muted footer-phones">كلمنا: <a data-contact="call" href="#"><span data-set="phone">01280445312</span></a> — <a data-contact="call2" href="#"><span data-set="phone2">01113028718</span></a></div>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="register.html">سجّل طفلك</a>
+      <a href="payments.html">المصروفات</a>
+      <a href="bus.html">الباص</a>
+      <span class="demo-badge" data-mode-badge>نسخة تجريبية — البيانات محفوظة على الجهاز</span>
+    </div>
+  </div>
+</footer>
+
+<div class="quick-contact" role="group" aria-label="التواصل مع الحضانة">
+  <a class="btn btn-wa" data-contact="whatsapp" href="#"><span data-icon="message"></span> واتساب</a>
+  <a class="btn btn-call" data-contact="call" href="#"><span data-icon="phone"></span> اتصل بينا</a>
+</div>
+
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/account.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function () {
+  await UI.bootShell();
+
+  const form = document.getElementById('loginForm');
+  const emailEl = document.getElementById('lgEmail');
+  const passEl = document.getElementById('lgPass');
+  const msg = document.getElementById('loginMsg');
+  const btn = document.getElementById('loginBtn');
+
+  function destFor(role) {
+    return (role === 'admin' || role === 'director' || role === 'teacher') ? 'dashboard.html' : 'parent.html';
+  }
+
+  async function go() {
+    const role = await Account.myRole();
+    location.replace(destFor(role));
+  }
+
+  /* داخل خلاص؟ روح على صفحتك على طول */
+  if (Account.current()) {
+    try { await go(); return; } catch (e) {}
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    msg.textContent = '';
+    UI.clearAllErrors(form);
+    let bad = false;
+    if (!emailEl.value.trim()) { UI.setError(emailEl, 'اكتب الإيميل.'); bad = true; }
+    if (!passEl.value) { UI.setError(passEl, 'اكتب الباسورد.'); bad = true; }
+    if (bad) return;
+
+    btn.disabled = true;
+    btn.textContent = 'بندخل…';
+    msg.textContent = '';
+    try {
+      await Account.signIn(emailEl.value, passEl.value);
+      passEl.value = '';
+      await go();
+    } catch (err) {
+      msg.textContent = err.message || 'مش قادر أسجل الدخول. جرّب تاني.';
+      btn.disabled = false;
+      btn.textContent = 'دخول';
+    }
+  });
+
+  /* استعادة الباسورد */
+  document.getElementById('toForgot').addEventListener('click', e => {
+    e.preventDefault();
+    const card = document.getElementById('forgotCard');
+    card.hidden = !card.hidden;
+    if (!card.hidden) {
+      document.getElementById('fgEmail').value = emailEl.value.trim();
+      document.getElementById('fgEmail').focus();
+    }
+  });
+
+  document.getElementById('forgotForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const el = document.getElementById('fgEmail');
+    UI.clearAllErrors(f);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(el.value.trim())) { UI.setError(el, 'اكتب إيميل صح.'); return; }
+    const b = f.querySelector('button[type="submit"]');
+    b.disabled = true;
+    try {
+      await Account.recover(el.value);
+      document.getElementById('forgotCard').hidden = true;
+      UI.toast('لو الإيميل ده مسجل عندنا، هيوصلك رابط على الإيميل', 'ok');
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أبعت الرابط دلوقتي', 'err');
+    } finally {
+      b.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
