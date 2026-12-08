@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة — حضانة طلائع الإيمان</title>
+<meta name="theme-color" content="#c62f89">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="حضانة طلائع الإيمان — الصفحة الرئيسية">
+      <img class="brand-logo" src="assets/img/logo.jpg" alt="شعار حضانة طلائع الإيمان" width="620" height="441">
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">
+      <span aria-hidden="true">☰</span> القائمة
+    </button>
+    <nav class="nav" id="mainNav" aria-label="التنقل الرئيسي">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="register.html">سجّل طفلك</a>
+      <a href="parent.html">دخول الأهل</a>
+      <a href="payments.html">المصروفات</a>
+      <a href="bus.html">الباص</a>
+      <a href="dashboard.html">لوحة الإدارة</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <!-- تسجيل دخول المعلمة (وضع الأونلاين) -->
+  <section id="adminLogin" hidden>
+    <div class="card login-card">
+      <h1 style="margin-bottom:4px">لوحة الإدارة</h1>
+      <p class="muted">ادخل بحساب المعلمة. البيانات محمية، ومحدش يقدر يفتحها غير الحساب المسجل في قاعدة البيانات.</p>
+      <form id="adminLoginForm" novalidate>
+        <div class="field">
+          <label for="adminEmail">الإيميل</label>
+          <input type="email" id="adminEmail" dir="ltr" style="text-align:start" autocomplete="username" placeholder="name@example.com">
+        </div>
+        <div class="field">
+          <label for="adminPass">الباسورد</label>
+          <input type="password" id="adminPass" dir="ltr" style="text-align:start" autocomplete="current-password">
+        </div>
+        <p class="error-msg" id="adminLoginMsg" role="alert" style="margin:0 0 12px;color:var(--bad)"></p>
+        <button class="btn btn-primary btn-block" type="submit">دخول</button>
+      </form>
+      <p class="small muted" style="margin-top:14px">مش حساب المعلمة؟ <a href="index.html">رجوع للموقع</a></p>
+    </div>
+  </section>
+
+  <div id="adminApp" hidden>
+
+  <div class="admin-bar" data-cloud-only hidden>
+    <span class="small muted" id="adminWho"></span>
+    <button class="btn btn-ghost btn-sm" type="button" id="adminLogout">خروج</button>
+  </div>
+
+  <div class="page-head">
+    <div>
+      <h1>لوحة الإدارة</h1>
+      <p class="sub">كل الأطفال المسجلين، وحالة كل طلب ودفع، في مكان واحد.</p>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-ghost btn-sm" type="button" id="settingsBtn"><span data-icon="settings"></span> إعدادات الحضانة</button>
+      <button class="btn btn-navy btn-sm" type="button" id="broadcastBtn"><span data-icon="megaphone"></span> رسالة لكل الأهل</button>
+      <button class="btn btn-primary btn-sm" type="button" id="exportBtn"><span data-icon="download"></span> تصدير CSV</button>
+    </div>
+  </div>
+
+  <div class="notice info" data-demo-only>
+    <span class="ico" aria-hidden="true"><span data-icon="unlock"></span></span>
+    <div><strong>نسخة تجريبية:</strong> اللوحة مفتوحة بدون كلمة سر، والبيانات محفوظة على الجهاز ده فقط. في وضع الأونلاين اللوحة بتتفتح بحساب المعلمة بس.</div>
+  </div>
+
+  <div class="notice info" data-cloud-only hidden>
+    <span class="ico" aria-hidden="true"><span data-icon="unlock"></span></span>
+    <div><strong>متصلة بقاعدة البيانات:</strong> كل تسجيل من الموقع بيظهر هنا على طول، من أي جهاز. الإيصالات محفوظة في مخزن خاص، وبتتفتح برابط مؤقت.</div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar" role="search">
+    <div class="field">
+      <label for="searchInput">بحث</label>
+      <input type="text" id="searchInput" placeholder="اسم الطفل، ولي الأمر، رقم المتابعة، أو التليفون" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="groupFilter">المجموعة</label>
+      <select id="groupFilter"><option value="">كل المجموعات</option></select>
+    </div>
+    <div class="field">
+      <label for="statusFilter">حالة الطلب</label>
+      <select id="statusFilter">
+        <option value="">الكل</option>
+        <option value="new">جديد</option>
+        <option value="accepted">مقبول</option>
+        <option value="rejected">مرفوض</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="paymentFilter">الدفع</label>
+      <select id="paymentFilter">
+        <option value="">الكل</option>
+        <option value="unpaid">غير مدفوع</option>
+        <option value="pending">بانتظار التأكيد</option>
+        <option value="paid">مدفوع</option>
+      </select>
+    </div>
+  </div>
+
+  <p class="small muted" id="resultCount" aria-live="polite" style="margin:0 4px 10px"></p>
+
+  <div id="tableWrap" class="table-wrap">
+    <table class="children">
+      <thead>
+        <tr>
+          <th scope="col">الطفل</th>
+          <th scope="col">المجموعة</th>
+          <th scope="col">ولي الأمر</th>
+          <th scope="col">الباص</th>
+          <th scope="col">الطلب</th>
+          <th scope="col">الدفع</th>
+          <th scope="col">التسجيل</th>
+          <th scope="col"><span class="sr-only">فتح الملف</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="empty" id="emptyState" hidden>
+    <h2>مفيش أطفال مسجلين لسه</h2>
+    <p>سجّل أول طفل من صفحة «سجّل طفلك»، أو اضغط الزرار تحت عشان تشوف اللوحة بثلاث أطفال تجريبيين.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="button" id="seedBtn" data-demo-only>جرّب بيانات تجريبية</button>
+      <a class="btn btn-ghost" href="register.html">تسجيل طفل</a>
+    </div>
+    <p class="small muted" style="margin-top:14px" data-demo-only>البيانات التجريبية بتتضاف على الجهاز ده بس، وبتتشال بـ «مسح البيانات» من الإعدادات.</p>
+  </div>
+  </div>
+</main>
+
+<!-- ملف الطفل -->
+<dialog id="profileDialog" aria-labelledby="pdTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="pdTitle">ملف الطفل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div id="profileBody"></div>
+  </div>
+</dialog>
+
+<!-- رسالة لكل الأهل -->
+<dialog id="broadcastDialog" aria-labelledby="bdTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="bdTitle">رسالة لكل الأهل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">الرسالة بتتحفظ في حساب كل ولي أمر، وبتظهر له باسم <strong id="bdSender">أبلة نورا جلال</strong> لما يدخل بحساب الأهل.</p>
+    <div class="field">
+      <label for="bdTitleInput">عنوان الرسالة</label>
+      <input type="text" id="bdTitleInput" value="رسالة من الحضانة">
+    </div>
+    <div class="field">
+      <label for="bdBody">نص الرسالة</label>
+      <textarea id="bdBody" placeholder="مثال: الدراسة بتبدأ يوم الأحد، ونرجو إحضار شنطة صغيرة وملابس احتياطية."></textarea>
+      <div class="error-msg" role="alert"></div>
+    </div>
+    <p class="small muted" id="bdCount"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-primary" type="button" id="bdSend">إرسال</button>
+      <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- الإعدادات -->
+<dialog id="settingsDialog" aria-labelledby="stTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="stTitle">إعدادات الحضانة</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">اللي بيتكتب هنا بيظهر في الصفحات الرئيسية وصفحة المصروفات وأزرار التواصل على طول.</p>
+    <div class="field">
+      <label for="stAddress">العنوان</label>
+      <input type="text" id="stAddress">
+    </div>
+    <div class="field">
+      <label for="stPhone">تليفون الحضانة — رقم 1 (زر الاتصال)</label>
+      <input type="tel" id="stPhone" inputmode="numeric">
+      <label for="stPhone2">تليفون الحضانة — رقم 2</label>
+      <input type="tel" id="stPhone2" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="stWhatsapp">رقم الواتساب</label>
+      <input type="tel" id="stWhatsapp" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="stHoursDays">أيام العمل</label>
+      <input type="text" id="stHoursDays">
+    </div>
+    <div class="field">
+      <label for="stHours">مواعيد الفتح والقفل</label>
+      <input type="text" id="stHours" placeholder="مثال: من 7:30 صباحًا لـ 3:00 عصرًا">
+    </div>
+    <div class="field">
+      <label for="stFee">المصروفات الشهرية (بالجنيه)</label>
+      <input type="number" id="stFee" min="0" step="50" inputmode="numeric">
+    </div>
+
+    <div class="field">
+      <span class="label">أرقام المحافظ للتحويل</span>
+      <div id="walletRows" style="display:grid;gap:8px"></div>
+      <button class="btn btn-ghost btn-sm" type="button" id="addWalletBtn" style="margin-top:8px">+ إضافة محفظة</button>
+      <div class="hint">محفظة موبايل فقط — مفيش حسابات بنكية.</div>
+    </div>
+
+    <div class="dialog-actions">
+      <button class="btn btn-primary" type="button" id="stSave">حفظ الإعدادات</button>
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
+    </div>
+
+    <hr style="border:0;border-top:1px dashed var(--line-strong);margin:20px 0" data-demo-only>
+
+    <div class="field" data-demo-only>
+      <span class="label">بيانات النسخة التجريبية</span>
+      <div class="btn-row">
+        <button class="btn btn-ghost btn-sm" type="button" id="seedBtn2">إضافة 3 أطفال تجريبيين</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="clearBtn" style="color:var(--bad)">مسح كل البيانات</button>
+      </div>
+      <div class="hint">مسح البيانات بيشيل كل الأطفال والرسائل من الجهاز ده، ومش ممكن نرجّعها.</div>
+    </div>
+  </div>
+</dialog>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong data-name>حضانة طلائع الإيمان</strong>
+      <div class="small muted" data-set="address">يُضاف من إعدادات الحضانة</div>
+      <div class="small muted footer-phones">كلمنا: <a data-contact="call" href="#"><span data-set="phone">01280445312</span></a> — <a data-contact="call2" href="#"><span data-set="phone2">01113028718</span></a></div>
+    </div>
+    <div class="footer-links">
+      <a href="index.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="register.html">سجّل طفلك</a>
+      <a href="parent.html">دخول الأهل</a>
+      <span class="demo-badge" data-mode-badge>نسخة تجريبية — البيانات محفوظة على الجهاز</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/db.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function () {
+  let settings = await UI.bootShell();
+  let allRows = [];
+  let activeId = null;
+
+  const rowsEl = document.getElementById('rows');
+  const emptyEl = document.getElementById('emptyState');
+  const tableWrap = document.getElementById('tableWrap');
+  const countEl = document.getElementById('resultCount');
+  const groupFilter = document.getElementById('groupFilter');
+  const statusFilter = document.getElementById('statusFilter');
+  const paymentFilter = document.getElementById('paymentFilter');
+  const searchInput = document.getElementById('searchInput');
+
+  const loginBox = document.getElementById('adminLogin');
+  const appBox = document.getElementById('adminApp');
+  const loginForm = document.getElementById('adminLoginForm');
+
+  function showLogin() { loginBox.hidden = false; appBox.hidden = true; }
+  function showApp() { loginBox.hidden = true; appBox.hidden = false; }
+
+  function adminBar(email) {
+    const el = document.getElementById('adminWho');
+    if (!el) return;
+    el.textContent = email ? 'داخل بحساب: ' + email : '';
+  }
+
+  /* ------------------------- تسجيل دخول الأدمن ------------------------- */
+  if (DB.isCloud) {
+    const s = DB.adminSession();
+    if (s) { showApp(); adminBar(s.email); } else { showLogin(); }
+  } else {
+    showApp();
+    adminBar('');
+  }
+
+  loginForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = document.getElementById('adminLoginMsg');
+    const emailInput = document.getElementById('adminEmail');
+    const passInput = document.getElementById('adminPass');
+    msg.textContent = '';
+    if (!emailInput.value.trim() || !passInput.value) {
+      msg.textContent = 'اكتب الإيميل والباسورد.';
+      return;
+    }
+    const btn = loginForm.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'بندخل…';
+    try {
+      const s = await DB.adminSignIn(emailInput.value, passInput.value);
+      emailInput.value = '';
+      passInput.value = '';
+      showApp();
+      adminBar(s.email);
+      await render();
+    } catch (err) {
+      msg.textContent = err.message || 'مش قادر أسجل الدخول.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'دخول';
+    }
+  });
+
+  const logoutBtn = document.getElementById('adminLogout');
+  if (logoutBtn) logoutBtn.addEventListener('click', () => {
+    DB.adminSignOut();
+    showLogin();
+  });
+
+  /* ------------------------------ الفلاتر ------------------------------ */
+  groupFilter.innerHTML = '<option value="">كل المجموعات</option>' +
+    settings.ageGroups.map(g => '<option value="' + UI.esc(g.id) + '">' + UI.esc(g.label) + '</option>').join('');
+
+  function currentFilter() {
+    return {
+      q: searchInput.value,
+      ageGroup: groupFilter.value,
+      status: statusFilter.value,
+      payment: paymentFilter.value
+    };
+  }
+
+  function groupName(id) { return UI.groupLabel(id, settings.ageGroups); }
+
+  /* ------------------------------ الجدول ------------------------------ */
+  async function render() {
+    try {
+      const stats = await DB.getStats();
+      document.getElementById('stats').innerHTML = [
+        ['إجمالي المسجلين', stats.total, ''],
+        ['طلبات جديدة', stats.new, 'accent'],
+        ['مقبولين', stats.accepted, ''],
+        ['بانتظار تأكيد الدفع', stats.pendingPayment, 'accent'],
+        ['مدفوع', stats.paid, '']
+      ].map(([l, n, cls]) =>
+        '<div class="stat ' + cls + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'
+      ).join('');
+
+      allRows = await DB.listChildren(currentFilter());
+      const total = (await DB.listChildren({})).length;
+
+      if (!total) {
+        emptyEl.hidden = false;
+        tableWrap.hidden = true;
+        countEl.textContent = '';
+        return;
+      }
+      emptyEl.hidden = true;
+      tableWrap.hidden = false;
+      const totalText = total === 1 ? 'طفل واحد' : total + ' أطفال';
+      countEl.textContent = allRows.length === total
+        ? 'كل المسجلين: ' + totalText
+        : 'بيظهر ' + allRows.length + ' من ' + totalText;
+
+      if (!allRows.length) {
+        rowsEl.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--muted)">مفيش نتايج مطابقة للبحث أو الفلتر.</td></tr>';
+        return;
+      }
+
+      rowsEl.innerHTML = allRows.map(c => {
+        const bus = c.busNeeded ? 'نعم' + (c.busArea ? ' — ' + UI.esc(c.busArea) : '') : 'لا';
+        return '<tr data-id="' + c.id + '">' +
+          '<td class="cell-main"><div class="cell-name">' + UI.avatarHtml(c) +
+            '<div><div style="font-weight:700">' + UI.esc(c.childName) + '</div>' +
+            '<div class="small muted"><span class="ref-code">' + UI.esc(c.ref) + '</span></div></div></div></td>' +
+          '<td data-label="المجموعة">' + UI.esc(groupName(c.ageGroup)) + '</td>' +
+          '<td data-label="ولي الأمر"><div>' + UI.esc(c.parentName) + '</div><div class="small muted" dir="ltr" style="text-align:start">' + UI.esc(c.phone) + '</div></td>' +
+          '<td data-label="الباص">' + bus + '</td>' +
+          '<td data-label="الطلب">' + UI.chipStatus(c.status) + '</td>' +
+          '<td data-label="الدفع">' + UI.chipPayment(c.payment) + '</td>' +
+          '<td data-label="التسجيل" class="small">' + UI.fmtDate(c.createdAt) + '</td>' +
+          '<td class="no-label"><button class="btn btn-ghost btn-sm" type="button" data-open="' + c.id + '">فتح</button></td>' +
+          '</tr>';
+      }).join('');
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أقرا البيانات.', 'err');
+    }
+  }
+
+  /* ---------------------------- ملف الطفل ---------------------------- */
+  async function openProfile(id) {
+    const bundle = await DB.getChild(id);
+    if (!bundle) return;
+    const c = bundle.child;
+    activeId = id;
+    const msgs = bundle.messages || [];
+    const body = document.getElementById('profileBody');
+
+    /* روابط الإيصالات (روابط موقعة مؤقتة من المخزن الخاص) */
+    const urls = {};
+    for (const p of bundle.payments) {
+      if (p.localReceipt) urls[p.id] = p.localReceipt;
+      else if (p.receiptPath) {
+        try { urls[p.id] = await DB.signedUrl(p.receiptPath); } catch (e) { urls[p.id] = ''; }
+      }
+    }
+    let photoUrl = '';
+    if (c.photoPath) {
+      try { photoUrl = await DB.signedUrl(c.photoPath); } catch (e) { photoUrl = ''; }
+    }
+
+    const payHtml = bundle.payments.length
+      ? bundle.payments.map(p =>
+          '<div class="pay-row">' +
+            '<div class="pay-main">' +
+              '<strong>' + UI.esc(UI.monthLabel(p.period)) + '</strong>' +
+              (p.amount != null ? ' <span class="muted small">' + p.amount + ' جنيه</span>' : '') +
+              '<div class="small muted">' + UI.esc(UI.methodLabel(p.method)) + ' — اترفع ' + UI.fmtDate(p.uploadedAt, true) + '</div>' +
+              (p.note ? '<div class="small muted">ملاحظة ولي الأمر: ' + UI.esc(p.note) + '</div>' : '') +
+              (p.reviewNote ? '<div class="small muted">ملاحظة المراجعة: ' + UI.esc(p.reviewNote) + '</div>' : '') +
+              (urls[p.id]
+                ? '<div><a class="btn btn-ghost btn-sm" href="' + urls[p.id] + '" target="_blank" rel="noopener" style="margin-top:8px">افتح الإيصال في تاب جديد</a></div>' +
+                  '<div><img src="' + urls[p.id] + '" alt="إيصال التحويل" style="max-width:180px;border-radius:10px;border:1px solid var(--line-strong);margin-top:8px"></div>'
+                : '<div class="small muted" style="margin-top:6px">مفيش صورة إيصال على الصف ده.</div>') +
+            '</div>' +
+            '<div style="display:grid;gap:6px;justify-items:start">' + UI.reviewChip(p.status) +
+              '<button class="btn btn-primary btn-sm" type="button" data-approve="' + p.id + '">تأكيد الإيصال</button>' +
+              '<button class="btn btn-ghost btn-sm" type="button" data-reject="' + p.id + '" style="color:var(--bad)">رفض</button>' +
+            '</div>' +
+          '</div>'
+        ).join('')
+      : '<p class="small muted" style="margin:0">مفيش إيصالات مرفوعة من ولي الأمر.</p>';
+
+    body.innerHTML =
+      '<div class="profile-top">' + UI.avatarHtml(c) +
+        '<div><h2 id="pdTitle">' + UI.esc(c.childName) + '</h2>' +
+        '<div class="chip-row">' + UI.chipStatus(c.status) + UI.chipPayment(c.payment) +
+        '<span class="chip chip-soft"><span class="ref-code">' + UI.esc(c.ref) + '</span></span></div></div></div>' +
+
+      (photoUrl ? '<p class="small" style="margin:0 0 10px"><a href="' + photoUrl + '" target="_blank" rel="noopener">افتح صورة الطفل</a></p>' : '') +
+
+      '<dl class="kv">' +
+        '<dt>تاريخ الميلاد</dt><dd>' + UI.fmtDate(c.birthDate) + ' <span class="muted small">(' + UI.ageText(c.birthDate) + ')</span></dd>' +
+        '<dt>المجموعة</dt><dd>' + UI.esc(groupName(c.ageGroup)) + '</dd>' +
+        '<dt>الخدمة</dt><dd>' + UI.esc({ nursery: 'حضانة', bus: 'باص', both: 'حضانة + باص' }[c.service] || '—') +
+          (c.monthlyTotal != null ? ' <span class="muted small">(' + c.monthlyTotal + ' جنيه شهريًا)</span>' : '') + '</dd>' +
+        '<dt>النوع</dt><dd>' + (c.gender === 'male' ? 'ذكر' : c.gender === 'female' ? 'أنثى' : '—') + '</dd>' +
+        '<dt>الرقم القومي</dt><dd>' + (c.nationalId ? UI.esc(c.nationalId) : '<span class="muted">—</span>') + '</dd>' +
+        '<dt>حساسية / طبي</dt><dd>' + (c.allergies ? UI.esc(c.allergies) : '<span class="muted">لا يوجد</span>') + '</dd>' +
+        '<dt>الباص</dt><dd>' + (c.busNeeded ? 'محتاج' + (c.busArea ? ' — ' + UI.esc(c.busArea) : '') : 'مش محتاج') + '</dd>' +
+        '<dt>ولي الأمر</dt><dd>' + UI.esc(c.parentName) + '</dd>' +
+        '<dt>الهاتف</dt><dd dir="ltr" style="text-align:start">' + UI.esc(c.phone) + (c.phone2 ? ' / ' + UI.esc(c.phone2) : '') + '</dd>' +
+        '<dt>العنوان</dt><dd>' + UI.esc(c.address) + '</dd>' +
+        '<dt>تاريخ التسجيل</dt><dd>' + UI.fmtDate(c.createdAt, true) + '</dd>' +
+      '</dl>' +
+
+      '<h3 style="margin-top:18px">حالة الطلب</h3>' +
+      '<div class="btn-row">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-status="new">جديد</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-status="accepted">مقبول</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-status="rejected">مرفوض</button>' +
+      '</div>' +
+
+      '<h3 style="margin-top:18px">الإيصالات (' + bundle.payments.length + ')</h3>' +
+      payHtml +
+
+      '<h3 style="margin-top:20px">حالة الدفع يدويًا</h3>' +
+      '<div class="btn-row" style="margin-bottom:10px">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-payment="unpaid">غير مدفوع</button>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-payment="pending">بانتظار التأكيد</button>' +
+        '<button class="btn btn-primary btn-sm" type="button" data-payment="paid">تأكيد الدفع</button>' +
+      '</div>' +
+
+      '<h3 style="margin-top:20px">رسائل الحضانة لولي الأمر (' + msgs.length + ')</h3>' +
+      (msgs.length
+        ? '<ul class="msg-list">' + msgs.map(m =>
+            '<li class="msg"><div class="meta"><strong>' + UI.esc(m.title) + '</strong><span>' + UI.fmtDate(m.createdAt, true) + '</span></div><div class="body">' + UI.esc(m.body) + '</div></li>'
+          ).join('') + '</ul>'
+        : '<p class="small muted" style="margin:0">مفيش رسائل لسه.</p>') +
+
+      '<div class="field" style="margin-top:14px">' +
+        '<label for="oneMsg">رسالة لولي الأمر</label>' +
+        '<textarea id="oneMsg" placeholder="اكتب رسالة تظهر في حساب الأهل"></textarea>' +
+      '</div>' +
+      '<div class="dialog-actions">' +
+        '<button class="btn btn-primary" type="button" id="sendOne">إرسال الرسالة</button>' +
+        '<button class="btn btn-ghost" type="button" id="delChild" style="color:var(--bad)">حذف الملف</button>' +
+        '<button class="btn btn-ghost" type="button" data-close>إغلاق</button>' +
+      '</div>';
+
+    body.querySelectorAll('[data-status]').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          await DB.setStatus(activeId, b.getAttribute('data-status'));
+          UI.toast('اتحدثت حالة الطلب', 'ok');
+          await render(); await openProfile(activeId);
+        } catch (err) { UI.toast(err.message, 'err'); }
+      });
+    });
+    body.querySelectorAll('[data-payment]').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          await DB.setPayment(activeId, b.getAttribute('data-payment'));
+          UI.toast('اتحدثت حالة الدفع', 'ok');
+          await render(); await openProfile(activeId);
+        } catch (err) { UI.toast(err.message, 'err'); }
+      });
+    });
+    body.querySelectorAll('[data-approve]').forEach(b => {
+      b.addEventListener('click', async () => {
+        try {
+          await DB.reviewPayment(b.getAttribute('data-approve'), 'confirmed', '');
+          UI.toast('اتأكد الإيصال', 'ok');
+          await render(); await openProfile(activeId);
+        } catch (err) { UI.toast(err.message, 'err'); }
+      });
+    });
+    body.querySelectorAll('[data-reject]').forEach(b => {
+      b.addEventListener('click', async () => {
+        const note = prompt('سبب الرفض (بيظهر لولي الأمر، ولو مش عايز تكتب حاجة سيبها فاضية):') || '';
+        try {
+          await DB.reviewPayment(b.getAttribute('data-reject'), 'rejected', note);
+          UI.toast('اترفض الإيصال', 'ok');
+          await render(); await openProfile(activeId);
+        } catch (err) { UI.toast(err.message, 'err'); }
+      });
+    });
+    body.querySelector('#sendOne').addEventListener('click', async () => {
+      const ta = body.querySelector('#oneMsg');
+      if (!ta.value.trim()) { ta.focus(); UI.toast('اكتب الرسالة الأول', 'err'); return; }
+      try {
+        await DB.addMessage({ childIds: [activeId], body: ta.value, title: 'رسالة من الحضانة' });
+        UI.toast('اترسلت الرسالة', 'ok');
+        await openProfile(activeId);
+      } catch (err) { UI.toast(err.message, 'err'); }
+    });
+    body.querySelector('#delChild').addEventListener('click', async () => {
+      if (!confirm('تحذف ملف ' + c.childName + ' وكل إيصالاته نهائيًا؟')) return;
+      try {
+        await DB.deleteChild(activeId);
+        document.getElementById('profileDialog').close();
+        UI.toast('اتحذف الملف', 'ok');
+        await render();
+      } catch (err) {
+        UI.toast(err.message || 'مش قادر أحذف الملف.', 'err');
+      }
+    });
+
+    const dlg = document.getElementById('profileDialog');
+    if (!dlg.open) dlg.showModal();
+  }
+
+  /* فتح بالضغط على الصف أو الزرار */
+  rowsEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-open]');
+    const tr = e.target.closest('tr[data-id]');
+    const id = btn ? btn.getAttribute('data-open') : (tr ? tr.getAttribute('data-id') : null);
+    if (id) openProfile(id);
+  });
+  rowsEl.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const tr = e.target.closest('tr[data-id]');
+    if (tr) openProfile(tr.getAttribute('data-id'));
+  });
+
+  /* الفلاتر */
+  [searchInput, groupFilter, statusFilter, paymentFilter].forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  /* إغلاق النوافذ */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-close]');
+    if (btn) btn.closest('dialog').close();
+  });
+  document.querySelectorAll('dialog').forEach(d => {
+    d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  });
+
+  /* رسالة لكل الأهل */
+  document.getElementById('broadcastBtn').addEventListener('click', async () => {
+    document.getElementById('bdSender').textContent = settings.director || 'الحضانة';
+    try {
+      const total = (await DB.listChildren({})).length;
+      document.getElementById('bdCount').textContent = total
+        ? 'هتترسل لـ ' + total + ' ولي أمر.'
+        : 'مفيش أطفال مسجلين، مفيش حد تتبعتله رسالة.';
+    } catch (e) {
+      document.getElementById('bdCount').textContent = '';
+    }
+    document.getElementById('broadcastDialog').showModal();
+  });
+  document.getElementById('bdSend').addEventListener('click', async () => {
+    const body = document.getElementById('bdBody');
+    const btn = document.getElementById('bdSend');
+    btn.disabled = true;
+    try {
+      const res = await DB.addMessage({ body: body.value, title: document.getElementById('bdTitleInput').value });
+      UI.toast('اترسلت لـ ' + res.count + ' ولي أمر', 'ok');
+      body.value = '';
+      document.getElementById('broadcastDialog').close();
+    } catch (err) {
+      UI.toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* تصدير CSV */
+  document.getElementById('exportBtn').addEventListener('click', async () => {
+    try {
+      const rows = await DB.listChildren({});
+      if (!rows.length) { UI.toast('مفيش بيانات للتصدير', 'err'); return; }
+      const csv = DB.toCsv(rows);
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'اطفال-الطلائع-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      UI.toast('اتصدّر ' + rows.length + ' صف', 'ok');
+    } catch (err) {
+      UI.toast(err.message, 'err');
+    }
+  });
+
+  /* بيانات تجريبية */
+  async function seed() {
+    const res = await DB.seedDemo();
+    if (res.cloud) { UI.toast('البيانات التجريبية للوضع التجريبي بس.', 'err'); return; }
+    if (res.skipped) UI.toast('فيه بيانات موجودة بالفعل', 'err');
+    else UI.toast('اتضاف ' + res.added + ' أطفال تجريبيين', 'ok');
+    await render();
+  }
+  const seedBtn = document.getElementById('seedBtn');
+  if (seedBtn) seedBtn.addEventListener('click', seed);
+
+  /* الإعدادات */
+  function walletRow(w) {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;gap:8px;align-items:center';
+    div.dataset.holder = (w && w.holder) || '';
+    div.innerHTML =
+      '<input type="text" class="w-label" placeholder="الاسم (مثال: محفظة موبايل)" value="' + UI.esc(w && w.label || '') + '" style="flex:1 1 40%">' +
+      '<input type="tel" class="w-number" inputmode="numeric" placeholder="01xxxxxxxxx" value="' + UI.esc(w && w.number || '') + '" style="flex:1 1 40%">' +
+      '<button class="icon-btn" type="button" aria-label="حذف المحفظة">حذف</button>';
+    div.querySelector('button').addEventListener('click', () => div.remove());
+    return div;
+  }
+
+  document.getElementById('settingsBtn').addEventListener('click', async () => {
+    const s = await DB.getSettings();
+    document.getElementById('stAddress').value = s.address || '';
+    document.getElementById('stPhone').value = s.phone || '';
+    document.getElementById('stPhone2').value = s.phone2 || '';
+    document.getElementById('stWhatsapp').value = s.whatsapp || '';
+    document.getElementById('stHoursDays').value = s.hoursDays || '';
+    document.getElementById('stHours').value = s.hours || '';
+    document.getElementById('stFee').value = s.fee || '';
+    const wrap = document.getElementById('walletRows');
+    wrap.innerHTML = '';
+    (s.wallets.length ? s.wallets : [{}]).forEach(w => wrap.appendChild(walletRow(w)));
+    document.getElementById('settingsDialog').showModal();
+  });
+  document.getElementById('addWalletBtn').addEventListener('click', () => {
+    document.getElementById('walletRows').appendChild(walletRow({}));
+  });
+  document.getElementById('stSave').addEventListener('click', async () => {
+    const wallets = Array.prototype.slice.call(document.querySelectorAll('#walletRows > div')).map(div => ({
+      label: div.querySelector('.w-label').value.trim(),
+      number: div.querySelector('.w-number').value.trim(),
+      holder: div.dataset.holder || ''
+    })).filter(w => w.number);
+    const feeValue = document.getElementById('stFee').value;
+    const btn = document.getElementById('stSave');
+    btn.disabled = true;
+    try {
+      const updated = await DB.saveSettings({
+        address: document.getElementById('stAddress').value.trim(),
+        phone: document.getElementById('stPhone').value.trim(),
+        phone2: document.getElementById('stPhone2').value.trim(),
+        whatsapp: document.getElementById('stWhatsapp').value.trim(),
+        hoursDays: document.getElementById('stHoursDays').value.trim(),
+        hours: document.getElementById('stHours').value.trim(),
+        fee: feeValue ? Number(feeValue) : null,
+        wallets: wallets
+      });
+      settings = updated;
+      UI.applySettings(updated);
+      document.getElementById('settingsDialog').close();
+      UI.toast('اتحفظت الإعدادات', 'ok');
+    } catch (err) {
+      UI.toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  const seedBtn2 = document.getElementById('seedBtn2');
+  if (seedBtn2) seedBtn2.addEventListener('click', seed);
+  const clearBtn = document.getElementById('clearBtn');
+  if (clearBtn) clearBtn.addEventListener('click', async () => {
+    if (!confirm('هيتشال كل الأطفال والرسائل من الجهاز ده. متأكد؟')) return;
+    await DB.clearAll();
+    document.getElementById('settingsDialog').close();
+    UI.toast('اتمسحت البيانات', 'ok');
+    await render();
+  });
+
+  if (appBox.hidden === false) await render();
+})();
+</script>
+</body>
+</html>
