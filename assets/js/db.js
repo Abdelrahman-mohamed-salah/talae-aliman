@@ -948,7 +948,7 @@ const DB = (function () {
       (rows || []).forEach(c => {
         lines.push([
           c.childName, c.birthDate, c.gender === 'male' ? 'ذكر' : c.gender === 'female' ? 'أنثى' : '',
-          groupName(c.ageGroup), c.nationalId, c.allergies, serviceName[c.service] || '',
+          groupName(c.ageGroup), c.nationalId, c.allergies, (c.service === 'nursery' && c.busNeeded ? 'حضانة + باص' : (serviceName[c.service] || '')),
           c.monthlyTotal == null ? '' : c.monthlyTotal, c.busNeeded ? 'نعم' : 'لا', c.busArea,
           c.parentName, c.phone, c.phone2, c.address, statusName[c.status] || c.status,
           paymentName[c.payment] || c.payment, (c.createdAt || '').slice(0, 10)

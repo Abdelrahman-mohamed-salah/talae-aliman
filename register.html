@@ -102,11 +102,15 @@
         </div>
 
         <div class="field">
-          <span class="label" id="serviceLabel">الخدمة المطلوبة <span class="req">*</span></span>
-          <div class="radio-row" role="radiogroup" aria-labelledby="serviceLabel">
-            <label class="radio-pill"><input type="radio" name="service" value="nursery"><span>خدمة الحضانة</span></label>
-            <label class="radio-pill"><input type="radio" name="service" value="bus"><span>الباص</span></label>
-            <label class="radio-pill"><input type="radio" name="service" value="both"><span>الاتنين مع بعض</span></label>
+          <span class="label" id="serviceLabel">الخدمة</span>
+          <p class="small" style="margin:0">حضانة — <strong id="baseFee">300</strong> جنيه شهريًا.</p>
+        </div>
+
+        <div class="field">
+          <span class="label" id="busQLabel">هل تحب الباص؟</span>
+          <div class="radio-row" role="radiogroup" aria-labelledby="busQLabel">
+            <label class="radio-pill"><input type="radio" name="bus" value="no" checked><span>لا</span></label>
+            <label class="radio-pill"><input type="radio" name="bus" value="yes"><span>أيوه</span></label>
           </div>
           <div class="error-msg" role="alert"></div>
         </div>
@@ -122,7 +126,7 @@
         <div class="total-box" aria-live="polite">
           <span class="t">الإجمالي الشهري</span>
           <span class="v" id="totalValue">—</span>
-          <span class="sub" id="totalNote">اختار الخدمة عشان يظهر الإجمالي.</span>
+          <span class="sub" id="totalNote">مصروفات الحضانة شهريًا، من غير باص.</span>
         </div>
         <p class="no-extra">المبلغ الشهري هو الدفع الوحيد — مفيش رسوم تسجيل ولا أي مبلغ إضافي.</p>
 
@@ -316,60 +320,49 @@
   const totalValue = document.getElementById('totalValue');
   const totalNote = document.getElementById('totalNote');
   const nurseryFee = Number(settings.fee) || 0;
+  const baseFeeEl = document.getElementById('baseFee');
+  if (baseFeeEl) baseFeeEl.textContent = nurseryFee;
 
   function routePrice(name) {
     const hit = routes.find(r => r.name === name);
     return hit ? Number(hit.price) : null;
   }
 
-  function computeTotal() {
-    const picked = form.querySelector('input[name="service"]:checked');
-    const service = picked ? picked.value : '';
-    const price = routePrice(busAreaSelect.value);
+  function busWanted() {
+    const picked = form.querySelector('input[name="bus"]:checked');
+    return !!picked && picked.value === 'yes';
+  }
 
-    if (!service) {
-      totalValue.textContent = '—';
-      totalNote.textContent = 'اختار الخدمة عشان يظهر الإجمالي.';
-      return null;
-    }
-    if (service === 'nursery') {
+  function computeTotal() {
+    const wanted = busWanted();
+    const areaName = wanted ? (areas.length ? busAreaSelect.value : busAreaText.value.trim()) : '';
+    const price = wanted && areaName ? routePrice(areaName) : null;
+
+    if (!wanted) {
       totalValue.textContent = nurseryFee + ' جنيه';
-      totalNote.textContent = 'خدمة الحضانة شهريًا.';
+      totalNote.textContent = 'مصروفات الحضانة شهريًا، من غير باص.';
       return nurseryFee;
     }
-    if (service === 'bus') {
-      if (price == null) {
-        totalValue.textContent = '—';
-        totalNote.textContent = 'اختار خط الباص عشان يظهر الإجمالي.';
-        return null;
-      }
-      totalValue.textContent = price + ' جنيه';
-      totalNote.textContent = 'أجر الباص شهريًا لخط ' + busAreaSelect.value + '.';
-      return price;
-    }
-    // الاتنين مع بعض
     if (price == null) {
       totalValue.textContent = nurseryFee + ' جنيه';
-      totalNote.textContent = 'دي حصة الحضانة بس — اختار خط الباص عشان يتضاف أجره.';
-      return null;
+      totalNote.textContent = 'دي مصروفات الحضانة بس — اختار خط الباص عشان يتضاف أجره.';
+      return nurseryFee;
     }
     totalValue.textContent = (nurseryFee + price) + ' جنيه';
     totalNote.textContent = 'الحضانة ' + nurseryFee + ' + الباص ' + price + ' شهريًا.';
     return nurseryFee + price;
   }
 
-  function syncService() {
-    const picked = form.querySelector('input[name="service"]:checked');
-    const service = picked ? picked.value : '';
-    const needsBus = service === 'bus' || service === 'both';
-    busAreaField.hidden = !needsBus;
-    if (!needsBus) busAreaSelect.value = '';
+  function syncBus() {
+    const wanted = busWanted();
+    busAreaField.hidden = !wanted;
+    if (!wanted) busAreaSelect.value = '';
     computeTotal();
   }
 
-  UI.$$('input[name="service"]').forEach(r => r.addEventListener('change', syncService));
+  UI.$$('input[name="bus"]').forEach(r => r.addEventListener('change', syncBus));
   busAreaSelect.addEventListener('change', computeTotal);
-  syncService();
+  syncBus();
 
   /* صورة الطفل — نسختين: صغيرة تظهر على طول، وكبيرة تتحفظ في المخزن */
   photoInput.addEventListener('change', async () => {
@@ -432,9 +425,7 @@
 
     if (!groupSelect.value) set(groupSelect, 'اختار المجموعة العمرية.');
 
-    const servicePick = form.querySelector('input[name="service"]:checked');
-    if (!servicePick) set(form.querySelector('input[name="service"]'), 'اختار الخدمة: حضانة، باص، أو الاتنين.');
-    if (servicePick && (servicePick.value === 'bus' || servicePick.value === 'both')) {
+    if (busWanted()) {
       const areaValue = areas.length ? busAreaSelect.value : busAreaText.value.trim();
       if (!areaValue) set(areas.length ? busAreaSelect : busAreaText, 'اختار خط الباص.');
     }
@@ -474,9 +465,7 @@
       return;
     }
 
-    const servicePick = form.querySelector('input[name="service"]:checked');
-    const chosenService = servicePick.value;
-    const needsBus = chosenService === 'bus' || chosenService === 'both';
+    const needsBus = busWanted();
     const phoneValue = UI.cleanNumber(document.getElementById('phone').value);
     const payload = {
       childName: document.getElementById('childName').value,
@@ -487,7 +476,7 @@
       allergies: document.getElementById('allergies').value,
       busNeeded: needsBus,
       busArea: needsBus ? (areas.length ? busAreaSelect.value : busAreaText.value) : '',
-      service: chosenService,
+      service: 'nursery',
       monthlyTotal: computeTotal(),
       photo: photoData,
       photoPath: '',

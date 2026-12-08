@@ -584,7 +584,7 @@
       '<dl class="kv">' +
         '<dt>تاريخ الميلاد</dt><dd>' + UI.fmtDate(c.birthDate) + ' <span class="muted small">(' + UI.ageText(c.birthDate) + ')</span></dd>' +
         '<dt>المجموعة</dt><dd>' + UI.esc(groupName(c.ageGroup)) + '</dd>' +
-        '<dt>الخدمة</dt><dd>' + UI.esc({ nursery: 'حضانة', bus: 'باص', both: 'حضانة + باص' }[c.service] || '—') +
+        '<dt>الخدمة</dt><dd>' + UI.esc(({ nursery: c.busNeeded ? 'حضانة + باص' : 'حضانة', bus: 'باص', both: 'حضانة + باص' }[c.service]) || '—') +
           (c.monthlyTotal != null ? ' <span class="muted small">(' + c.monthlyTotal + ' جنيه شهريًا)</span>' : '') + '</dd>' +
         '<dt>النوع</dt><dd>' + (c.gender === 'male' ? 'ذكر' : c.gender === 'female' ? 'أنثى' : '—') + '</dd>' +
         '<dt>الرقم القومي</dt><dd>' + (c.nationalId ? UI.esc(c.nationalId) : '<span class="muted">—</span>') + '</dd>' +
