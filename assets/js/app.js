@@ -266,7 +266,7 @@ const UI = (function () {
   /* ------------------------- تهيئة القشرة العامة ------------------------- */
 
   function markActiveNav() {
-    const here = location.pathname.split('/').pop() || 'index.html';
+    const here = location.pathname.split('/').pop() || 'home.html';
     $$('.nav a').forEach(a => {
       const target = (a.getAttribute('href') || '').split('/').pop();
       if (target && target === here) a.setAttribute('aria-current', 'page');

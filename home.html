@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الرئيسية — حضانة طلائع الإيمان</title>
+<meta name="description" content="حضانة طلائع الإيمان — كفر الدوار، البحيرة. تسجيل الأطفال، حساب الأهل، المصروفات والباص في مكان واحد.">
+<meta name="theme-color" content="#c62f89">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلائع الإيمان">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="home.html" aria-label="حضانة طلائع الإيمان — الصفحة الرئيسية">
+      <img class="brand-logo" src="assets/img/logo.jpg" alt="شعار حضانة طلائع الإيمان" width="620" height="441">
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">
+      <span aria-hidden="true">☰</span> القائمة
+    </button>
+    <nav class="nav" id="mainNav" aria-label="التنقل الرئيسي">
+      <a href="home.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="index.html">سجّل طفلك</a>
+      <a href="login.html">دخول</a>
+      <a href="payments.html">المصروفات</a>
+      <a href="bus.html">الباص</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <img class="hero-logo" src="assets/img/logo.png" alt="شعار حضانة طلائع الإيمان" width="380" height="270">
+      <h1>مكان دافي، وطفلك في <span class="hl">إيد أمينة</span></h1>
+      <p class="hero-lead" data-set="aboutShort">حضانة طلائع الإيمان في كفر الدوار. بنحفّظ الأطفال القرآن مع الأنشطة واللعب، وبالحب مش بالضغط، من سنة ونص لست سنين.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="index.html">سجّل طفلك<small>5 دقايق وبس</small></a>
+        <a class="btn btn-ghost" href="login.html">دخول</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="groups-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="groups-title">المجموعات العمرية</h2>
+        <a class="link" href="index.html">سجّل في مجموعة <span data-icon="arrow"></span></a>
+      </div>
+      <div class="age-grid" id="ageGrid"></div>
+      <p class="small muted" style="margin-top:10px">
+        حدود المجموعات وأسماءها مبدئية لحد ما الحضانة تأكدها، والمجموعة النهائية بتتحدد بعد مراجعة شهادة الميلاد.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="teach-title">
+    <div class="wrap">
+      <div class="section-head"><h2 id="teach-title">بنتعلّم إزاي؟</h2></div>
+      <ul class="teach-row" id="teachRowHome"></ul>
+      <p style="margin:12px 0 0"><a class="link small" href="about.html">اعرف أكتر عن طرق التعليم <span data-icon="arrow"></span></a></p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="info-title">
+    <div class="wrap">
+      <div class="section-head"><h2 id="info-title">المواعيد والعنوان</h2></div>
+      <div class="info-grid">
+        <div class="card">
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="calendar"></span></span>
+            <div>
+              <div class="t">أيام العمل</div>
+              <div class="v" data-set="hoursDays">من الأحد إلى الخميس — الجمعة والسبت إجازة</div>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="clock"></span></span>
+            <div>
+              <div class="t">مواعيد الفتح والقفل</div>
+              <div class="v" data-set="hours">من الثامنة صباحًا حتى الثانية عصرًا</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="pin"></span></span>
+            <div>
+              <div class="t">العنوان</div>
+              <div class="v" data-set="address">يُضاف من إعدادات الحضانة</div>
+              <a class="small" data-map hidden href="#">افتح الموقع على الخريطة <span data-icon="arrow"></span></a>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="phone"></span></span>
+            <div>
+              <div class="t">كلمنا</div>
+              <div class="v"><span class="phone-tag">رقم 1</span> <a data-contact="call" href="#"><span data-set="phone">01280445312</span></a></div>
+              <div class="v"><span class="phone-tag">رقم 2</span> <a data-contact="call2" href="#"><span data-set="phone2">01113028718</span></a></div>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="user"></span></span>
+            <div>
+              <div class="t">المسؤولة</div>
+              <div class="v" data-set="director">أبلة نورا جلال</div>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="info-ico" aria-hidden="true"><span data-icon="message"></span></span>
+            <div>
+              <div class="t">واتساب</div>
+              <div class="v">ابعت رسالة على الواتساب في أي وقت، بنرد في نفس اليوم.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="section-head"><h2 id="how-title">إزاي تسجّل طفلك؟</h2></div>
+      <div class="steps">
+        <div class="step">
+          <h3>املأ بيانات الطفل</h3>
+          <p>الاسم، تاريخ الميلاد، وبيانات ولي الأمر. خمس دقايق من موبايلك.</p>
+        </div>
+        <div class="step">
+          <h3>اعمل حساب الأهل</h3>
+          <p>في نفس التسجيل بتختار إيميل وباسورد، وبيهم تدخل على صفحة طفلك.</p>
+        </div>
+        <div class="step">
+          <h3>ادخل بحساب الأهل</h3>
+          <p>بالإيميل والباسورد بتشوف بيانات طفلك، المصروفات، ورسائل الحضانة.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="fees-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="fees-title">المصروفات الشهرية</h2>
+        <a class="link" href="payments.html">الدفع ورفع الإيصال <span data-icon="arrow"></span></a>
+      </div>
+      <div class="card">
+        <ul class="fee-lines">
+          <li class="fee-line"><span class="lbl">مصروفات الحضانة</span><span class="amt" id="feeNursery">—</span></li>
+          <li class="fee-line"><span class="lbl">أجر الباص</span><span class="amt" id="feeBus">—</span></li>
+        </ul>
+        <p class="small muted" style="margin:12px 0 0">السعرين منفصلين وبيتجمعوا مع بعض. أجر الباص بيتوقف على الخط اللي تختاره.</p>
+        <p class="no-extra">المبلغ الشهري هو الدفع الوحيد — مفيش رسوم تسجيل ولا أي مبلغ إضافي.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="bus-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="bus-title">خطوط الباص</h2>
+        <a class="link" href="bus.html">تفاصيل الخطوط <span data-icon="arrow"></span></a>
+      </div>
+      <div class="card">
+        <ul class="route-list" id="routeList"></ul>
+        <p class="small muted" style="margin:12px 0 0">لو مش لاقي منطقتك في القائمة، كلّمنا على الواتساب ونشوف معاك.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="more-title">
+    <div class="wrap">
+      <div class="section-head"><h2 id="more-title">خدمات الحضانة</h2></div>
+      <div class="info-grid">
+        <a class="card" href="payments.html" style="text-decoration:none">
+          <h3 style="margin-top:0"><span data-icon="card"></span> المصروفات ورفع الإيصال</h3>
+          <p class="muted" style="margin:0">حوّل على محفظة الحضانة، وارفع صورة الإيصال من موبايلك.</p>
+        </a>
+        <a class="card" href="bus.html" style="text-decoration:none">
+          <h3 style="margin-top:0"><span data-icon="bus"></span> خطوط الباص</h3>
+          <p class="muted" style="margin:0">شوف المناطق اللي الباص بيغطيها قبل ما تسجّل.</p>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="wrap" style="padding-bottom:6px">
+  <div class="card install-card" data-install-card hidden>
+    <div class="install-head">
+      <span class="install-ico" data-icon="download"></span>
+      <div>
+        <strong>ثبّت الموقع على شاشتك</strong>
+        <p class="small muted" style="margin:4px 0 0">يفتح زي أي تطبيق على الموبايل من غير ما تدور على اللينك كل مرة، والإشعارات بتشتغل عليه أحسن.</p>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" data-install>ثبّت الموقع على شاشتك</button>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong data-name>حضانة طلائع الإيمان</strong>
+      <div class="small muted" data-set="address">يُضاف من إعدادات الحضانة</div>
+      <div class="small muted footer-phones">كلمنا: <a data-contact="call" href="#"><span data-set="phone">01280445312</span></a> — <a data-contact="call2" href="#"><span data-set="phone2">01113028718</span></a></div>
+      <div class="small muted">© <span data-year>2026</span> — كل الحقوق محفوظة</div>
+    </div>
+    <nav class="footer-links" aria-label="روابط سريعة">
+      <a href="home.html">الرئيسية</a>
+      <a href="about.html">عن الحضانة</a>
+      <a href="index.html">سجّل طفلك</a>
+      <a href="login.html">دخول</a>
+      <a href="payments.html">المصروفات</a>
+      <a href="bus.html">الباص</a>
+      <span class="demo-badge" data-mode-badge>نسخة تجريبية — البيانات محفوظة على الجهاز</span>
+    </nav>
+  </div>
+</footer>
+
+<div class="quick-contact" role="group" aria-label="التواصل مع الحضانة">
+  <a class="btn btn-wa" data-contact="whatsapp" href="#"><span data-icon="message"></span> واتساب</a>
+  <a class="btn btn-call" data-contact="call" href="#"><span data-icon="phone"></span> اتصل بينا</a>
+</div>
+
+<script src="assets/js/config.js"></script>
+<dialog id="installDialog" aria-labelledby="installTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="installTitle">ثبّت الموقع على شاشة الموبايل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div id="installSteps"></div>
+    <p class="small muted" style="margin-top:12px">بعد التثبيت هتلاقي أيقونة اسمها «الطلائع» على شاشة الموبايل، وتفتح على الصفحة الرئيسية على طول.</p>
+    <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>تمام</button></div>
+  </div>
+</dialog>
+
+<script src="assets/js/db.js"></script>
+<script src="assets/js/install.js"></script>
+<script src="assets/js/app.js"></script>
+<script>
+(async function () {
+  const settings = await UI.bootShell();
+  const grid = document.getElementById('ageGrid');
+  grid.innerHTML = settings.ageGroups.map(g =>
+    '<div class="age-card"><strong>' + UI.esc(g.label) + '</strong><span>' + UI.esc(UI.groupRangeText(g)) + '</span></div>'
+  ).join('');
+
+  const feeNursery = document.getElementById('feeNursery');
+  if (feeNursery) feeNursery.textContent = settings.fee ? settings.fee + ' جنيه شهريًا' : 'تُحدَّد من الحضانة';
+  const feeBus = document.getElementById('feeBus');
+  const prices = (DB.BUS_ROUTES || []).map(r => Number(r.price)).filter(n => !isNaN(n));
+  if (feeBus && prices.length) {
+    const lo = Math.min.apply(null, prices);
+    const hi = Math.max.apply(null, prices);
+    feeBus.textContent = lo === hi ? lo + ' جنيه شهريًا' : 'من ' + lo + ' إلى ' + hi + ' جنيه شهريًا';
+  }
+
+  const routeList = document.getElementById('routeList');
+  routeList.innerHTML = (DB.BUS_ROUTES || []).map(r =>
+    '<li class="route-item"><span class="name">' + UI.icon('bus') + ' ' + UI.esc(r.name) + '</span>' +
+    '<span class="price">' + UI.esc(r.price) + ' جنيه شهريًا</span></li>'
+  ).join('');
+})();
+</script>
+
+<script>
+(function () {
+  const list = document.getElementById('teachRowHome');
+  if (!list) return;
+  list.innerHTML = (DB.TEACHING || []).map(t =>
+    '<li class="teach-chip"><span class="ico" aria-hidden="true">' + UI.icon(t.icon) + '</span>' +
+    (t.method ? '<span class="sub">' + UI.esc(t.subject) + '</span>' : '') +
+    '<span class="mth">' + UI.esc(t.method || t.subject) + '</span></li>'
+  ).join('');
+})();
+</script>
+</body>
+</html>

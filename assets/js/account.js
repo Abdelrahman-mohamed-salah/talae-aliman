@@ -65,6 +65,20 @@ window.Account = (function () {
     return m || ('حصلت مشكلة (' + status + ').');
   }
 
+  /* كل طلب بحد أقصى 25 ثانية — عشان زرار الدخول ميفضلش على "بندخل…" للأبد */
+  async function fetchT(url, opts) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 25000) : null;
+    try {
+      return await fetch(url, ctl ? Object.assign({}, opts, { signal: ctl.signal }) : opts);
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw new Error('السيرفر مش بيرد. اتأكد من النت وجرّب تاني.');
+      throw e;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   async function request(path, opts) {
     var o = opts || {};
     var headers = Object.assign({ apikey: KEY }, o.headers || {});
@@ -76,8 +90,9 @@ window.Account = (function () {
     headers.Authorization = 'Bearer ' + (o.token || KEY);
     var res;
     try {
-      res = await fetch(URL_BASE + path, { method: o.method || 'GET', headers: headers, body: body });
+      res = await fetchT(URL_BASE + path, { method: o.method || 'GET', headers: headers, body: body });
     } catch (e) {
+      if (e && /مش بيرد/.test(e.message || '')) throw e;
       throw new Error('مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
     var raw = await res.text();
@@ -122,7 +137,8 @@ window.Account = (function () {
         if (t) return t;
       } catch (e) {}
     }
-    return null;
+    /* مفيش جلسة لوحة: بنستخدم توكن الحساب نفسه (الأدمن/المديرة/المعلمة بقوا بيدخلوا من نفس صفحة الدخول) */
+    try { return await token(); } catch (e) { return null; }
   }
 
   async function apiCall(path, opts, kind) {
@@ -160,12 +176,13 @@ window.Account = (function () {
 
     var res;
     try {
-      res = await fetch(URL_BASE + '/auth/v1/signup', {
+      res = await fetchT(URL_BASE + '/auth/v1/signup', {
         method: 'POST',
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: e, password: String(password) })
       });
     } catch (err) {
+      if (err && /مش بيرد/.test(err.message || '')) throw err;
       throw new Error('مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.');
     }
     var raw = await res.text();
@@ -491,6 +508,15 @@ window.Account = (function () {
     return Array.isArray(out) ? out : [];
   }
 
+  /* موافقة الإدارة على ملاحظة المعلمة أو رفضها */
+  async function reviewNote(noteId, status) {
+    if (!CLOUD) return true;
+    return apiCall('/rest/v1/rpc/nursery_review_note', {
+      method: 'POST',
+      json: { p_note_id: text(noteId), p_status: text(status) }
+    }, 'staff');
+  }
+
   /* --------------------- إشعارات المتصفح --------------------- */
   /* الاشتراك بيتخزن على السيرفر مربوط بالحساب اللي سجّل الدخول */
   async function pushSubscribe(endpoint, p256dh, auth, ua) {
@@ -572,6 +598,7 @@ window.Account = (function () {
     markAttendance: markAttendance,
     attendance: attendance,
     addNote: addNote,
+    reviewNote: reviewNote,
     notes: notes,
     teachers: teachers,
     setChildTeacher: setChildTeacher,

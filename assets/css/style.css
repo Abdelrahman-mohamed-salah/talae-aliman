@@ -267,7 +267,7 @@ legend {
 .req { color: var(--brand); font-weight: 800; }
 .optional { color: var(--muted); font-weight: 500; font-size: .82rem; }
 
-input[type="text"], input[type="tel"], input[type="date"], input[type="number"], input[type="password"], select, textarea {
+input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="number"], input[type="password"], input[type="search"], select, textarea {
   width: 100%; font-family: inherit; font-size: 1rem; color: var(--text);
   background: #fffbfe; border: 1.5px solid var(--line-strong); border-radius: 12px;
   padding: 12px 14px; min-height: 48px; appearance: none;
@@ -602,3 +602,121 @@ body.role-teacher .admin-money { display: none !important; }
 /* فريق الحضانة */
 #staffList .pay-row { align-items: flex-start; }
 #staffList select { padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line-strong); background: #fff; font: inherit; }
+
+/* ليستة أطفالي في حساب ولي الأمر */
+.kid-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; text-align: start; cursor: pointer;
+  background: var(--surface, #fff); border: 1px solid var(--line-strong, #e2d9ee);
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+  font: inherit; color: inherit;
+}
+.kid-row:hover, .kid-row:focus-visible { border-color: var(--brand, #7a3f9d); }
+.kid-main { display: grid; gap: 4px; }
+.kid-name { font-weight: 700; font-size: 1.05rem; }
+.kid-meta { font-size: .82rem; color: var(--muted, #6b6178); }
+.kid-side { display: grid; gap: 6px; justify-items: end; }
+.kid-go { font-size: .8rem; color: var(--brand, #7a3f9d); font-weight: 700; }
+.guest-card { max-width: 460px; margin: 0 auto 96px; }
+.guest-inline { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line-strong, #e2d9ee); }
+main#main { padding-bottom: 90px; }
+
+.start-card { max-width: 720px; margin: 0 auto 16px; }
+
+/* =====================================================================
+   صندوق المجموعة العمرية في التسجيل — واضح للعين مش نص رمادي صغير
+   ===================================================================== */
+.age-result {
+  margin-top: 10px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--card);
+}
+.age-result .age-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.age-result .age-line + .age-line {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
+}
+.age-k { font-size: .95rem; font-weight: 600; color: var(--muted); }
+.age-v { font-size: 1.3rem; font-weight: 800; line-height: 1.35; color: var(--text); }
+.age-result .age-note { margin: 10px 0 0; font-size: .88rem; line-height: 1.7; color: var(--text); }
+.age-result.ok { border-color: var(--ok); background: var(--ok-soft); }
+.age-result.ok .age-v { color: var(--ok); }
+.age-result.bad { border-color: var(--bad); background: var(--bad-soft); }
+.age-result.bad .age-v { color: var(--bad); }
+.age-result.warn { border-color: var(--sun); background: var(--sun-soft); }
+.age-result.warn .age-v { color: var(--warn); }
+
+/* =====================================================================
+   زراير نهاية الإيميل في التسجيل
+   ===================================================================== */
+.email-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.email-quick-l { font-size: .85rem; color: var(--muted); }
+.chip-btn {
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brand);
+  background: var(--card);
+  color: var(--brand);
+  cursor: pointer;
+  direction: ltr;
+}
+.chip-btn:hover { background: var(--brand); color: #fff; }
+
+/* =====================================================================
+   مدة صلاحية الرسائل
+   ===================================================================== */
+.msg-when {
+  margin-top: 6px;
+  font-size: .8rem;
+  color: var(--muted);
+  background: var(--bg-2);
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+/* =====================================================================
+   تثبيت الموقع على شاشة الموبايل
+   ===================================================================== */
+.install-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.install-head { display: flex; align-items: flex-start; gap: 12px; }
+.install-ico {
+  flex: 0 0 auto;
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+}
+.install-ico svg { width: 22px; height: 22px; }
+.steps { margin: 0; padding-inline-start: 20px; line-height: 1.9; }
+.steps li { margin-bottom: 6px; }
+.steps-more { margin-top: 12px; }
+.steps-more summary { cursor: pointer; font-weight: 600; color: var(--brand-dark); }
+
+/* المعلمة متشوفش أي مبالغ ولا حالة دفع (الإدارة بس) */
+body.role-teacher .admin-money { display: none !important; }

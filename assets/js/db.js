@@ -78,6 +78,8 @@ const DB = (function () {
   const STORAGE_KEY = 'talae_aliman_v2';
   const PARENT_KEY = 'talae_aliman_parent';
   const ADMIN_KEY = 'talae_aliman_admin';
+  /* جلسة الحساب الموحدة (صفحة الدخول بتحفظ فيها) — بنقرا منها لو مفيش جلسة لوحة */
+  const ACCOUNT_KEY = 'talae_aliman_parent_auth';
 
   const STATUSES = ['new', 'accepted', 'rejected'];
   const PAYMENTS = ['unpaid', 'pending', 'paid'];
@@ -174,6 +176,22 @@ const DB = (function () {
   /* ===================================================================
      الوضع التجريبي — التخزين على الجهاز
      =================================================================== */
+  /* مدة صلاحية الرسالة: تاريخ جاهز أو عدد أيام من دلوقتي. فاضي = من غير مدة */
+  function expiresOf(p) {
+    if (!p) return null;
+    if (p.expiresAt === null) return null;
+    if (p.expiresAt) {
+      const d = new Date(p.expiresAt);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    if (p.expiresInDays != null && p.expiresInDays !== '') {
+      const n = Number(p.expiresInDays);
+      if (!isFinite(n) || n <= 0) return null;
+      return new Date(Date.now() + n * 86400000).toISOString();
+    }
+    return null;
+  }
+
   const Local = (function () {
     function blank() {
       return { version: 2, children: [], payments: [], announcements: [], settings: {}, createdAt: nowISO() };
@@ -210,8 +228,10 @@ const DB = (function () {
     }
 
     function messagesOf(state, child) {
+      const now = Date.now();
       const rows = state.announcements
-        .filter(a => !a.childId || a.childId === child.id)
+        .filter(a => (!a.childId || a.childId === child.id) &&
+                     (!a.expiresAt || new Date(a.expiresAt).getTime() > now))
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       return rows.map(a => Object.assign({}, a, {
         read: !!(child.lastReadAt && String(a.createdAt) <= String(child.lastReadAt))
@@ -376,18 +396,19 @@ const DB = (function () {
       const ids = Array.isArray(p.childIds) && p.childIds.length ? p.childIds : null;
       if (ids && !ids.length) throw new Error('لا يوجد أطفال مسجلين لإرسال رسالة لهم.');
       if (!ids && !state.children.length) throw new Error('لا يوجد أطفال مسجلين لإرسال رسالة لهم.');
+      const expiresAt = expiresOf(p);
       const created = [];
       if (ids) {
         ids.forEach(id => {
           created.push({
             id: uid('a_'), title: text(p.title) || 'رسالة من الحضانة', body: body,
-            childId: id, createdAt: nowISO()
+            childId: id, createdAt: nowISO(), expiresAt: expiresAt
           });
         });
       } else {
         created.push({
           id: uid('a_'), title: text(p.title) || 'رسالة من الحضانة', body: body,
-          childId: null, createdAt: nowISO()
+          childId: null, createdAt: nowISO(), expiresAt: expiresAt
         });
       }
       state.announcements = created.concat(state.announcements);
@@ -487,11 +508,17 @@ const DB = (function () {
   const Cloud = (function () {
     let session = null;
 
+    let sessionKey = ADMIN_KEY;
+
     function readSession() {
       if (session) return session;
       try {
         const raw = localStorage.getItem(ADMIN_KEY);
-        session = raw ? JSON.parse(raw) : null;
+        if (raw) { session = JSON.parse(raw); sessionKey = ADMIN_KEY; return session; }
+        /* مفيش جلسة لوحة: نشوف جلسة الحساب الموحدة */
+        const acc = localStorage.getItem(ACCOUNT_KEY);
+        session = acc ? JSON.parse(acc) : null;
+        sessionKey = ACCOUNT_KEY;
       } catch (e) { session = null; }
       return session;
     }
@@ -499,8 +526,11 @@ const DB = (function () {
     function writeSession(s) {
       session = s;
       try {
-        if (s) localStorage.setItem(ADMIN_KEY, JSON.stringify(s));
-        else localStorage.removeItem(ADMIN_KEY);
+        if (s) localStorage.setItem(sessionKey || ADMIN_KEY, JSON.stringify(s));
+        else {
+          localStorage.removeItem(ADMIN_KEY);
+          localStorage.removeItem(ACCOUNT_KEY);
+        }
       } catch (e) {}
     }
 
@@ -525,6 +555,20 @@ const DB = (function () {
       return msg || ('حصلت مشكلة (' + status + ').');
     }
 
+    /* كل طلب بحد أقصى 25 ثانية — عشان مفيش زرار يفضل مستني للأبد */
+    async function fetchT(url, opts) {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+      try {
+        return await fetch(url, ctl ? Object.assign({}, opts, { signal: ctl.signal }) : opts);
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw new Error('السيرفر مش بيرد. اتأكد من النت وجرّب تاني.');
+        throw e;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     async function call(path, opts) {
       const o = opts || {};
       const headers = Object.assign({ apikey: KEY }, o.headers || {});
@@ -538,14 +582,15 @@ const DB = (function () {
 
       let res;
       try {
-        res = await fetch(URL_BASE + path, { method: o.method || 'GET', headers: headers, body: body });
+        res = await fetchT(URL_BASE + path, { method: o.method || 'GET', headers: headers, body: body });
         /* بعض مشاريع سوبا بيز بترفض المفتاح العام في هيدر Authorization؛ بنجرب من غيره مرة واحدة */
         if (res.status === 401 && !o.token && headers.Authorization === 'Bearer ' + KEY) {
           const retry = Object.assign({}, headers);
           delete retry.Authorization;
-          res = await fetch(URL_BASE + path, { method: o.method || 'GET', headers: retry, body: body });
+          res = await fetchT(URL_BASE + path, { method: o.method || 'GET', headers: retry, body: body });
         }
       } catch (e) {
+        if (e && /مش بيرد/.test(e.message || '')) throw e;
         throw new Error('مش قادر أوصل للسيرفر. اتأكد من النت وجرّب تاني.');
       }
       const raw = await res.text();
@@ -561,7 +606,7 @@ const DB = (function () {
       if (!s || !s.access_token) return null;
       if (s.expires_at && Date.now() < s.expires_at - 60000) return s.access_token;
       if (!s.refresh_token) { writeSession(null); return null; }
-      const r = await fetch(URL_BASE + '/auth/v1/token?grant_type=refresh_token', {
+      const r = await fetchT(URL_BASE + '/auth/v1/token?grant_type=refresh_token', {
         method: 'POST',
         headers: { apikey: KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: s.refresh_token })
@@ -589,7 +634,7 @@ const DB = (function () {
     async function adminSignIn(email, password) {
       let res;
       try {
-        res = await fetch(URL_BASE + '/auth/v1/token?grant_type=password', {
+        res = await fetchT(URL_BASE + '/auth/v1/token?grant_type=password', {
           method: 'POST',
           headers: { apikey: KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: text(email), password: String(password || '') })
@@ -615,6 +660,7 @@ const DB = (function () {
     }
 
     function adminSignOut() { writeSession(null); }
+    function hasAccountSession() { try { return !!localStorage.getItem(ACCOUNT_KEY); } catch (e) { return false; } }
 
     function adminSession() {
       const s = readSession();
@@ -669,7 +715,7 @@ const DB = (function () {
     }
 
     function mapMessage(r) {
-      return { id: r.id, title: r.title, body: r.body, childId: r.child_id, createdAt: r.created_at, read: !!r.read };
+      return { id: r.id, title: r.title, body: r.body, childId: r.child_id, createdAt: r.created_at, expiresAt: r.expires_at || null, read: !!r.read };
     }
 
     function mapSettings(r) {
@@ -825,17 +871,41 @@ const DB = (function () {
       const body = text(p.body);
       if (!body) throw new Error('الرسالة فاضية.');
       const title = text(p.title) || 'رسالة من الحضانة';
+      const expiresAt = expiresOf(p);
       const ids = Array.isArray(p.childIds) ? p.childIds : null;
+
+      /* لو عمود المدة لسه مش متضاف (ملف 7)، منسيبش الرسالة تفشل */
+      async function post(rows) {
+        try {
+          await adminCall('/rest/v1/nursery_announcements', { method: 'POST', json: rows });
+        } catch (e) {
+          const msg = String((e && e.message) || '');
+          if (expiresAt && /expires_at|does not exist|schema cache/i.test(msg)) {
+            const plain = rows.map(r => {
+              const copy = Object.assign({}, r);
+              delete copy.expires_at;
+              return copy;
+            });
+            await adminCall('/rest/v1/nursery_announcements', { method: 'POST', json: plain });
+            return;
+          }
+          throw e;
+        }
+      }
+
       if (ids && ids.length) {
-        const rows = ids.map(id => ({ title: title, body: body, child_id: id }));
-        await adminCall('/rest/v1/nursery_announcements', { method: 'POST', json: rows });
+        const rows = ids.map(id => {
+          const row = { title: title, body: body, child_id: id };
+          if (expiresAt) row.expires_at = expiresAt;
+          return row;
+        });
+        await post(rows);
         return { count: ids.length };
       }
       const all = await adminCall('/rest/v1/nursery_children?select=id');
-      await adminCall('/rest/v1/nursery_announcements', {
-        method: 'POST',
-        json: [{ title: title, body: body, child_id: null }]
-      });
+      const row = { title: title, body: body, child_id: null };
+      if (expiresAt) row.expires_at = expiresAt;
+      await post([row]);
       return { count: (all || []).length };
     }
 

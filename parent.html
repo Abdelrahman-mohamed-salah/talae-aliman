@@ -21,16 +21,16 @@
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html" aria-label="حضانة طلائع الإيمان — الصفحة الرئيسية">
+    <a class="brand" href="home.html" aria-label="حضانة طلائع الإيمان — الصفحة الرئيسية">
       <img class="brand-logo" src="assets/img/logo.jpg" alt="شعار حضانة طلائع الإيمان" width="620" height="441">
     </a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mainNav">
       <span aria-hidden="true">☰</span> القائمة
     </button>
     <nav class="nav" id="mainNav" aria-label="التنقل الرئيسي">
-      <a href="index.html">الرئيسية</a>
+      <a href="home.html">الرئيسية</a>
       <a href="about.html">عن الحضانة</a>
-      <a href="register.html">سجّل طفلك</a>
+      <a href="index.html">سجّل طفلك</a>
       <a href="login.html">دخول</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
@@ -109,7 +109,7 @@
     <div class="empty">
       <h2>مش لاقيين بيانات الطفل</h2>
       <p>يمكن الملف اتحذف. جرّب تدخل تاني أو كلّم الحضانة.</p>
-      <div class="btn-row"><a class="btn btn-primary" href="index.html">الرئيسية</a></div>
+      <div class="btn-row"><a class="btn btn-primary" href="home.html">الرئيسية</a></div>
     </div>
   </section>
 </main>
@@ -235,6 +235,19 @@
   </div>
 </dialog>
 
+<section class="wrap" style="padding-bottom:6px">
+  <div class="card install-card" data-install-card hidden>
+    <div class="install-head">
+      <span class="install-ico" data-icon="download"></span>
+      <div>
+        <strong>ثبّت الموقع على شاشتك</strong>
+        <p class="small muted" style="margin:4px 0 0">يفتح زي أي تطبيق على الموبايل من غير ما تدور على اللينك كل مرة، والإشعارات بتشتغل عليه أحسن.</p>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="button" data-install>ثبّت الموقع على شاشتك</button>
+  </div>
+</section>
+
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <div>
@@ -243,9 +256,9 @@
       <div class="small muted footer-phones">كلمنا: <a data-contact="call" href="#"><span data-set="phone">01280445312</span></a> — <a data-contact="call2" href="#"><span data-set="phone2">01113028718</span></a></div>
     </div>
     <div class="footer-links">
-      <a href="index.html">الرئيسية</a>
+      <a href="home.html">الرئيسية</a>
       <a href="about.html">عن الحضانة</a>
-      <a href="register.html">سجّل طفلك</a>
+      <a href="index.html">سجّل طفلك</a>
       <a href="payments.html">المصروفات</a>
       <a href="bus.html">الباص</a>
       <span class="demo-badge" data-mode-badge>نسخة تجريبية — البيانات محفوظة على الجهاز</span>
@@ -258,10 +271,23 @@
   <a class="btn btn-call" data-contact="call" href="#"><span data-icon="phone"></span> اتصل بينا</a>
 </div>
 
+<dialog id="installDialog" aria-labelledby="installTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="installTitle">ثبّت الموقع على شاشة الموبايل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <div id="installSteps"></div>
+    <p class="small muted" style="margin-top:12px">بعد التثبيت هتلاقي أيقونة اسمها «الطلائع» على شاشة الموبايل، وتفتح على الصفحة الرئيسية على طول.</p>
+    <div class="dialog-actions"><button class="btn btn-ghost" type="button" data-close>تمام</button></div>
+  </div>
+</dialog>
+
 <script src="assets/js/config.js"></script>
 <script src="assets/js/db.js"></script>
 <script src="assets/js/account.js"></script>
 <script src="assets/js/push.js"></script>
+<script src="assets/js/install.js"></script>
 <script src="assets/js/app.js"></script>
 <script>
 (async function () {
@@ -443,6 +469,52 @@
     });
   }
 
+  /* ---------- رسائل الحضانة: المدة والاختفاء التلقائي ---------- */
+  let expiryTimer = null;
+
+  function whenText(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const startOf = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+    if (diff <= 0) return 'وصلت النهاردة';
+    if (diff === 1) return 'وصلت امبارح';
+    return 'وصلت ' + UI.fmtDate(iso);
+  }
+
+  function activeMessages() {
+    const now = Date.now();
+    return messages.filter(m => !m.expiresAt || new Date(m.expiresAt).getTime() > now);
+  }
+
+  function renderMessages() {
+    const list = activeMessages();
+    const box = document.getElementById('messagesBox');
+    if (!box) return;
+    box.innerHTML = list.length
+      ? '<ul class="msg-list">' + list.map(m =>
+          '<li class="msg' + (m.read ? '' : ' unread') + '">' +
+          '<div class="meta"><strong>' + UI.esc(m.title) + '</strong><span>' + UI.esc(settings.director || 'الحضانة') + ' — ' + whenText(m.createdAt) + '</span></div>' +
+          '<div class="body">' + UI.esc(m.body) + '</div>' +
+          (m.expiresAt ? '<div class="msg-when">آخرها ' + UI.fmtDate(m.expiresAt, true) + '</div>' : '') +
+          '</li>'
+        ).join('') + '</ul>'
+      : '<p class="muted" style="margin:0">مفيش رسائل لسه. أول ما الحضانة تبعت رسالة هتلاقيها هنا.</p>';
+    scheduleExpiryCheck();
+  }
+
+  function scheduleExpiryCheck() {
+    if (expiryTimer) { clearTimeout(expiryTimer); expiryTimer = null; }
+    const now = Date.now();
+    const next = messages
+      .filter(m => m.expiresAt && new Date(m.expiresAt).getTime() > now)
+      .map(m => new Date(m.expiresAt).getTime())
+      .sort((a, b) => a - b)[0];
+    if (!next) return;
+    const wait = Math.min(Math.max(next - now + 2000, 2000), 2000000000);
+    expiryTimer = setTimeout(() => { renderMessages(); }, wait);
+  }
+
   async function showChild(bundle) {
     child = bundle.child;
     payments = bundle.payments || [];
@@ -495,17 +567,9 @@
           payments.map(paymentRow).join('')
         : '<p class="small muted" style="margin:12px 0 0">مفيش إيصالات مرفوعة لسه.</p>');
 
-    /* الرسائل */
-    const unread = messages.filter(m => !m.read).length;
-    document.getElementById('messagesBox').innerHTML = messages.length
-      ? '<ul class="msg-list">' + messages.map(m =>
-          '<li class="msg' + (m.read ? '' : ' unread') + '">' +
-          '<div class="meta"><strong>' + UI.esc(m.title) + '</strong><span>' + UI.esc(settings.director || 'الحضانة') + ' — ' + UI.fmtDate(m.createdAt, true) + '</span></div>' +
-          '<div class="body">' + UI.esc(m.body) + '</div></li>'
-        ).join('') + '</ul>'
-      : '<p class="muted" style="margin:0">مفيش رسائل لسه. أول ما الحضانة تبعت رسالة هتلاقيها هنا.</p>';
-
-    if (unread) { try { await Account.markRead(); } catch (e) {} }
+    /* الرسائل — اللي مدتها خلصت بتختفي لوحدها */
+    renderMessages();
+    if (messages.filter(m => !m.read).length) { try { await Account.markRead(); } catch (e) {} }
 
     renderSwitch();
 
