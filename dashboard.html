@@ -246,6 +246,7 @@
       </div>
     </div>
     <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" id="prFeeMsg">رسالة المصروفات لكل الأهل</button>
       <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
     </div>
   </div>
@@ -1218,6 +1219,8 @@
     const row = payReport.rows.find(r => String(r.child.id) === btn.getAttribute('data-remind'));
     if (!row) return;
     pendingReminder = row;
+    pendingFee = null;
+    document.getElementById('prSend').textContent = 'إرسال التذكير';
     document.getElementById('prText').textContent = reminderText(row);
     document.getElementById('prPreview').hidden = false;
     document.getElementById('prText').scrollIntoView({ block: 'center' });
@@ -1225,35 +1228,89 @@
 
   document.getElementById('prCancel').addEventListener('click', () => {
     pendingReminder = null;
+    pendingFee = null;
     document.getElementById('prPreview').hidden = true;
   });
 
   document.getElementById('prSend').addEventListener('click', async () => {
-    if (!pendingReminder) return;
+    if (!pendingReminder && !pendingFee) return;
     const btn = document.getElementById('prSend');
+    const wasFee = !!pendingFee;
     btn.disabled = true;
     btn.textContent = 'بنبعت…';
     try {
-      const body = reminderText(pendingReminder);
-      await DB.addMessage({
-        childIds: [pendingReminder.child.id],
-        title: 'تذكير بالمصروفات',
-        body: body,
-        expiresAt: null,
-        expiresInDays: null,
-        senderName: (settings && settings.director) || ''
-      });
-      UI.toast('التذكير اتبعت لـ' + pendingReminder.child.childName, 'ok');
-      pendingReminder = null;
+      if (wasFee) {
+        const res = await DB.addMessage({
+          title: pendingFee.title,
+          body: pendingFee.body,
+          expiresAt: null,
+          expiresInDays: null,
+          senderName: (settings && settings.director) || ''
+        });
+        let pushNote = '';
+        try {
+          const p = await Account.broadcast(pendingFee.title, pendingFee.body);
+          pushNote = p.total ? ' — ووصل إشعار على ' + p.sent + ' موبايل' : '';
+        } catch (pe) { pushNote = ''; }
+        UI.toast('رسالة المصروفات اتبعتت لـ ' + res.count + ' ولي أمر' + pushNote, 'ok');
+        pendingFee = null;
+      } else {
+        await DB.addMessage({
+          childIds: [pendingReminder.child.id],
+          title: 'تذكير بالمصروفات',
+          body: reminderText(pendingReminder),
+          expiresAt: null,
+          expiresInDays: null,
+          senderName: (settings && settings.director) || ''
+        });
+        UI.toast('التذكير اتبعت لـ' + pendingReminder.child.childName, 'ok');
+        pendingReminder = null;
+      }
       document.getElementById('prPreview').hidden = true;
       payReport.rows = await buildPayReport(payReport.period);
       renderPayReport();
     } catch (err) {
-      UI.toast(err.message || 'التذكير ماتبعتش', 'err');
+      UI.toast(err.message || 'الرسالة ماتبعتتش', 'err');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'إرسال التذكير';
+      btn.textContent = wasFee ? 'إرسال لكل الأهل' : 'إرسال التذكير';
     }
+  });
+
+  /* ---------------------------- رسالة المصروفات الشهرية ---------------------------- */
+  function busPrices() {
+    const list = (settings && Array.isArray(settings.busAreas) && settings.busAreas.length)
+      ? settings.busAreas
+      : (DB.BUS_ROUTES || []);
+    return list.map(r => (r.name || r.area || '') + ' ' + (r.price == null ? '' : r.price + ' جنيه')).filter(Boolean);
+  }
+
+  function feeMessageText(period) {
+    const fee = Number((settings && settings.fee) || 0);
+    const wallet = ((settings && settings.wallets) || [])[0] || null;
+    const lines = [];
+    lines.push('مصروفات شهر ' + monthLabel(period) + ' جاهزة.');
+    lines.push('المصروف الشهري ' + fee + ' جنيه.');
+    const routes = busPrices();
+    if (routes.length) lines.push('أجر الباص حسب الخط: ' + routes.join(' — ') + '.');
+    if (wallet) {
+      lines.push('التحويل على ' + (wallet.label || 'المحفظة') + ': ' + (wallet.number || '') +
+        (wallet.holder ? ' — باسم ' + wallet.holder : '') + '.');
+    }
+    lines.push('بعد التحويل ارفع صورة الإيصال من حسابك في الحضانة، وهنأكدها في نفس اليوم.');
+    lines.push('شكرًا — ' + ((settings && settings.name) || 'الحضانة'));
+    return lines.join('\n');
+  }
+
+  let pendingFee = null;
+
+  document.getElementById('prFeeMsg').addEventListener('click', () => {
+    pendingFee = { title: 'مصروفات شهر ' + monthLabel(payReport.period), body: feeMessageText(payReport.period) };
+    pendingReminder = null;
+    document.getElementById('prText').textContent = pendingFee.body;
+    document.getElementById('prSend').textContent = 'إرسال لكل الأهل';
+    document.getElementById('prPreview').hidden = false;
+    document.getElementById('prText').scrollIntoView({ block: 'center' });
   });
 
   /* تصدير CSV — الأطفال / المدفوعات / الحضور */
