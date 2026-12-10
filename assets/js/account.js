@@ -24,6 +24,72 @@ window.Account = (function () {
 
   var ROLE_LABEL = { admin: 'أدمن', director: 'مديرة الحضانة', teacher: 'معلمة' };
 
+  /* ---------------------------- CAPTCHA (اختياري) ----------------------------
+     بيتفعّل لما يتحط siteKey في config.js، وساعتها سوبا بيز كمان لازم تكون
+     مفعّلة عليها حماية CAPTCHA. من غير مفتاح، كل حاجة بتشتغل عادي من غير أي
+     تغيير في الشكل.
+     ------------------------------------------------------------------------ */
+  var CAPTCHA_CFG = CFG.captcha || {};
+  var captchaWidgets = {};
+  var captchaScript = null;
+
+  function captchaOn() {
+    return !!(CAPTCHA_CFG && String(CAPTCHA_CFG.siteKey || '').trim());
+  }
+
+  function loadCaptchaScript() {
+    if (window.turnstile) return Promise.resolve();
+    if (captchaScript) return captchaScript;
+    captchaScript = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      sc.async = true; sc.defer = true;
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () { reject(new Error('captcha')); };
+      document.head.appendChild(sc);
+    });
+    return captchaScript;
+  }
+
+  /* بيرسم الويدجت جوه العنصر اللي بالمعرّف ده */
+  async function captchaMount(elId) {
+    if (!captchaOn()) return;
+    var el = document.getElementById(elId);
+    if (!el) return;
+    el.hidden = false;
+    try { await loadCaptchaScript(); } catch (e) { return; }
+    if (captchaWidgets[elId] != null) return;
+    try {
+      captchaWidgets[elId] = window.turnstile.render(el, {
+        sitekey: String(CAPTCHA_CFG.siteKey).trim(),
+        theme: 'light',
+        language: 'ar'
+      });
+    } catch (e) {}
+  }
+
+  function captchaToken(elId) {
+    if (!captchaOn()) return '';
+    try {
+      if (!window.turnstile || captchaWidgets[elId] == null) return '';
+      return window.turnstile.getResponse(captchaWidgets[elId]) || '';
+    } catch (e) { return ''; }
+  }
+
+  function captchaReset(elId) {
+    if (!captchaOn()) return;
+    try {
+      if (window.turnstile && captchaWidgets[elId] != null) window.turnstile.reset(captchaWidgets[elId]);
+    } catch (e) {}
+  }
+
+  function captchaNeeded(elId) {
+    if (!captchaOn()) return '';
+    var tok = captchaToken(elId);
+    if (!tok) throw new Error('لازم تأكد إنك مش روبوت الأول.');
+    return tok;
+  }
+
   /* ---------------------------- أدوات صغيرة ---------------------------- */
   function text(v) { return String(v == null ? '' : v).trim(); }
   function digits(v) { return String(v == null ? '' : v).replace(/[^\d]/g, ''); }
@@ -160,10 +226,11 @@ window.Account = (function () {
 
   /* --------------------- تسجيل / دخول --------------------- */
   /* بترجع: {ok:true} أو {needsConfirm:true} أو {alreadyExists:true} */
-  async function signUp(email, password) {
+  async function signUp(email, password, captchaElId) {
     var e = text(email).toLowerCase();
     if (!e) throw new Error('اكتب الإيميل.');
     if (String(password || '').length < 6) throw new Error('الباسورد لازم 6 حروف أو أرقام على الأقل.');
+    var captchaTok = captchaElId ? captchaNeeded(captchaElId) : '';
 
     if (!CLOUD) {
       var accounts = readJSON(DEMO_ACCOUNTS, {});
@@ -179,7 +246,9 @@ window.Account = (function () {
       res = await fetchT(URL_BASE + '/auth/v1/signup', {
         method: 'POST',
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: e, password: String(password) })
+        body: JSON.stringify(captchaTok
+          ? { email: e, password: String(password), captcha_token: captchaTok }
+          : { email: e, password: String(password) })
       });
     } catch (err) {
       if (err && /مش بيرد/.test(err.message || '')) throw err;
@@ -202,9 +271,10 @@ window.Account = (function () {
     return { email: e, ok: true };
   }
 
-  async function signIn(email, password) {
+  async function signIn(email, password, captchaElId) {
     var e = text(email).toLowerCase();
     if (!e || !password) throw new Error('اكتب الإيميل والباسورد.');
+    var captchaTok = captchaElId ? captchaNeeded(captchaElId) : '';
 
     if (!CLOUD) {
       var accounts = readJSON(DEMO_ACCOUNTS, {});
@@ -216,7 +286,9 @@ window.Account = (function () {
     }
 
     var d = await request('/auth/v1/token?grant_type=password', {
-      method: 'POST', json: { email: e, password: String(password) }
+      method: 'POST', json: captchaTok
+        ? { email: e, password: String(password), captcha_token: captchaTok }
+        : { email: e, password: String(password) }
     });
     writeAuth(sessionFrom(d, e));
     return { email: e };
@@ -320,11 +392,12 @@ window.Account = (function () {
   }
 
   /* --------------------- استعادة الباسورد --------------------- */
-  async function recover(email) {
+  async function recover(email, captchaElId) {
+    var captchaTok = captchaElId ? captchaNeeded(captchaElId) : '';
     var e = text(email).toLowerCase();
     if (!e) throw new Error('اكتب الإيميل.');
     if (!CLOUD) return true;
-    await request('/auth/v1/recover', { method: 'POST', json: { email: e } });
+    await request('/auth/v1/recover', { method: 'POST', json: captchaTok ? { email: e, captcha_token: captchaTok } : { email: e } });
     return true;
   }
 
@@ -578,6 +651,10 @@ window.Account = (function () {
     isCloud: CLOUD,
     roleLabel: function (r) { return ROLE_LABEL[r] || ''; },
     signUp: signUp,
+    captchaOn: captchaOn,
+    captchaMount: captchaMount,
+    captchaToken: captchaToken,
+    captchaReset: captchaReset,
     signIn: signIn,
     signOut: signOut,
     current: current,
