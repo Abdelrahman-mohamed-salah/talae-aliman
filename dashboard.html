@@ -251,6 +251,25 @@
   </div>
 </dialog>
 
+<!-- تصدير -->
+<dialog id="exportDialog" aria-labelledby="exTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="exTitle">تصدير</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">ملفات CSV بتفتح في Excel، وبينزّلوا على جهازك.</p>
+    <div class="dialog-actions" style="justify-content:flex-start;flex-wrap:wrap">
+      <button class="btn btn-ghost" type="button" id="exChildren">الأطفال</button>
+      <button class="btn btn-ghost" type="button" id="exPayments">المدفوعات</button>
+      <button class="btn btn-ghost" type="button" id="exAttendance">الحضور</button>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
+    </div>
+  </div>
+</dialog>
+
 <!-- المعلمات وتوزيع الأطفال -->
 <dialog id="teachersDialog" aria-labelledby="tchTitle">
   <div class="dialog-body">
@@ -1237,21 +1256,94 @@
     }
   });
 
-  /* تصدير CSV */
-  document.getElementById('exportBtn').addEventListener('click', async () => {
+  /* تصدير CSV — الأطفال / المدفوعات / الحضور */
+  function downloadCsv(fileName, header, rows) {
+    const esc = v => '"' + String(v == null ? '' : v).replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+    const lines = [header.map(esc).join(',')].concat(rows.map(r => r.map(esc).join(',')));
+    /* BOM في الأول عشان Excel يقرا العربي صح */
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  function today() { return new Date().toISOString().slice(0, 10); }
+
+  async function kidsIndex() {
+    const kids = await DB.listChildren({});
+    const map = {};
+    (kids || []).forEach(c => { map[c.id] = c; });
+    return { list: kids || [], map: map };
+  }
+
+  document.getElementById('exportBtn').addEventListener('click', () => {
+    const dlg = document.getElementById('exportDialog');
+    if (!dlg.open) dlg.showModal();
+  });
+
+  document.getElementById('exChildren').addEventListener('click', async () => {
     try {
       const rows = await DB.listChildren({});
       if (!rows.length) { UI.toast('مفيش بيانات للتصدير', 'err'); return; }
-      const csv = DB.toCsv(rows);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob(['\ufeff' + DB.toCsv(rows)], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'اطفال-الطلائع-' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.download = 'اطفال-الطلائع-' + today() + '.csv';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      UI.toast('اتصدّر ' + rows.length + ' صف', 'ok');
+      UI.toast('اتصدّر ' + rows.length + ' طفل', 'ok');
+    } catch (err) {
+      UI.toast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('exPayments').addEventListener('click', async () => {
+    try {
+      const idx = await kidsIndex();
+      const pays = await DB.listPayments();
+      if (!pays.length) { UI.toast('مفيش مدفوعات للتصدير', 'err'); return; }
+      const statusName = { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', rejected: 'مرفوض' };
+      const methodName = { wallet: 'محفظة موبايل', cash: 'كاش', other: 'تحويل' };
+      const rows = pays.map(p => {
+        const c = idx.map[p.child_id || p.childId] || {};
+        return [
+          p.period || '', c.childName || '', c.parentName || '', c.phone || '',
+          p.amount == null ? '' : p.amount, methodName[p.method] || p.method || '',
+          statusName[p.status] || p.status || '', (p.uploaded_at || p.uploadedAt || '').slice(0, 10),
+          p.note || '', p.review_note || ''
+        ];
+      });
+      downloadCsv('مدفوعات-الطلائع-' + today() + '.csv',
+        ['الشهر', 'الطفل', 'ولي الأمر', 'الهاتف', 'المبلغ', 'طريقة الدفع', 'الحالة', 'تاريخ الرفع', 'ملاحظة ولي الأمر', 'ملاحظة المراجعة'],
+        rows);
+      UI.toast('اتصدّر ' + rows.length + ' دفعة', 'ok');
+    } catch (err) {
+      UI.toast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('exAttendance').addEventListener('click', async () => {
+    try {
+      const idx = await kidsIndex();
+      const rows0 = await DB.listAttendance();
+      if (!rows0.length) { UI.toast('مفيش حضور للتصدير', 'err'); return; }
+      const rows = rows0.map(a => {
+        const c = idx.map[a.child_id || a.childId] || {};
+        return [
+          a.day || '', c.childName || '', c.parentName || '',
+          a.status === 'present' ? 'حاضر' : a.status === 'absent' ? 'غايب' : (a.status || ''),
+          a.marked_by_name || a.markedByName || ''
+        ];
+      });
+      downloadCsv('حضور-الطلائع-' + today() + '.csv',
+        ['التاريخ', 'الطفل', 'ولي الأمر', 'الحالة', 'سجّلها'], rows);
+      UI.toast('اتصدّر ' + rows.length + ' يوم حضور', 'ok');
     } catch (err) {
       UI.toast(err.message, 'err');
     }
