@@ -416,6 +416,18 @@ const DB = (function () {
       return { count: ids ? ids.length : state.children.length };
     }
 
+    async function listMessages() {
+      const state = load();
+      return (state.announcements || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    }
+
+    async function deleteMessage(id) {
+      const state = load();
+      state.announcements = (state.announcements || []).filter(a => a.id !== id);
+      persist(state);
+      return true;
+    }
+
     async function markMessagesRead(phone, ref) {
       const state = load();
       const child = find(state, phone, ref);
@@ -497,7 +509,7 @@ const DB = (function () {
 
     return {
       getSettings, saveSettings, createChild, listChildren, getChild, findChildByPhoneAndRef,
-      setStatus, setPayment, submitPayment, reviewPayment, addMessage, markMessagesRead,
+      setStatus, setPayment, submitPayment, reviewPayment, addMessage, listMessages, deleteMessage, markMessagesRead,
       getStats, seedDemo, clearAll, deleteChild
     };
   })();
@@ -871,6 +883,7 @@ const DB = (function () {
       const body = text(p.body);
       if (!body) throw new Error('الرسالة فاضية.');
       const title = text(p.title) || 'رسالة من الحضانة';
+      const sender = text(p.senderName);
       const expiresAt = expiresOf(p);
       const ids = Array.isArray(p.childIds) ? p.childIds : null;
 
@@ -897,6 +910,7 @@ const DB = (function () {
         const rows = ids.map(id => {
           const row = { title: title, body: body, child_id: id };
           if (expiresAt) row.expires_at = expiresAt;
+          if (sender) row.sender_name = sender;
           return row;
         });
         await post(rows);
@@ -905,8 +919,21 @@ const DB = (function () {
       const all = await adminCall('/rest/v1/nursery_children?select=id');
       const row = { title: title, body: body, child_id: null };
       if (expiresAt) row.expires_at = expiresAt;
+      if (sender) row.sender_name = sender;
       await post([row]);
       return { count: (all || []).length };
+    }
+
+    /* ---------- سجل الرسائل ---------- */
+    async function listMessages() {
+      const rows = await adminCall('/rest/v1/nursery_announcements?select=*&order=created_at.desc&limit=300');
+      return Array.isArray(rows) ? rows : [];
+    }
+
+    async function deleteMessage(id) {
+      if (!id) throw new Error('الرسالة مش موجودة.');
+      await adminCall('/rest/v1/nursery_announcements?id=eq.' + encodeURIComponent(id), { method: 'DELETE' });
+      return true;
     }
 
     async function markMessagesRead() {
@@ -920,7 +947,7 @@ const DB = (function () {
 
     return {
       getSettings, saveSettings, createChild, listChildren, getChild, findChildByPhoneAndRef,
-      setStatus, setPayment, submitPayment, reviewPayment, addMessage, markMessagesRead,
+      setStatus, setPayment, submitPayment, reviewPayment, addMessage, listMessages, deleteMessage, markMessagesRead,
       getStats, uploadFile, signedUrl, adminSignIn, adminSignOut, adminSession, deleteChild, adminToken
     };
   })();
@@ -984,6 +1011,8 @@ const DB = (function () {
     reviewPayment: (id, s, n) => (CLOUD ? Cloud.reviewPayment(id, s, n) : Local.reviewPayment(id, s, n)),
     addMessage: (p) => (CLOUD ? Cloud.addMessage(p) : Local.addMessage(p)),
     markMessagesRead: (p, r) => (CLOUD ? Cloud.markMessagesRead(p, r) : Local.markMessagesRead(p, r)),
+    listMessages: () => (CLOUD ? Cloud.listMessages() : Local.listMessages()),
+    deleteMessage: (id) => (CLOUD ? Cloud.deleteMessage(id) : Local.deleteMessage(id)),
     deleteChild: (id) => (CLOUD ? Cloud.deleteChild(id) : Local.deleteChild(id)),
     getStats: () => (CLOUD ? Cloud.getStats() : Local.getStats()),
 
