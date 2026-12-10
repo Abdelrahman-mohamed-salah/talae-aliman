@@ -720,3 +720,10 @@ main#main { padding-bottom: 90px; }
 
 /* المعلمة متشوفش أي مبالغ ولا حالة دفع (الإدارة بس) */
 body.role-teacher .admin-money { display: none !important; }
+
+/* حماية التسجيل (CAPTCHA) — بتظهر بس لما يتحط مفتاح في config.js */
+.captcha-box {
+  margin: 10px 0 4px;
+  display: flex;
+  justify-content: center;
+}
