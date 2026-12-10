@@ -69,6 +69,7 @@
       <button class="btn btn-ghost btn-sm" type="button" id="staffBtn" hidden>فريق الحضانة</button>
       <button class="btn btn-ghost btn-sm" type="button" id="teachersBtn" hidden>المعلمات والأطفال</button>
       <button class="btn btn-ghost btn-sm" type="button" id="settingsBtn"><span data-icon="settings"></span> إعدادات الحضانة</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="msgLogBtn">سجل الرسائل</button>
       <button class="btn btn-navy btn-sm" type="button" id="broadcastBtn"><span data-icon="megaphone"></span> رسالة لكل الأهل</button>
       <button class="btn btn-primary btn-sm" type="button" id="exportBtn"><span data-icon="download"></span> تصدير CSV</button>
     </div>
@@ -194,6 +195,21 @@
     <div class="dialog-actions">
       <button class="btn btn-primary" type="button" id="bdSend">إرسال</button>
       <button class="btn btn-ghost" type="button" data-close>إلغاء</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- سجل الرسائل -->
+<dialog id="msgLogDialog" aria-labelledby="mlTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="mlTitle">سجل الرسائل</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">كل رسالة اتبعتت لأهل الحضانة، الأحدث الأول. «مسح» بتشيلها من حساب الأهل على طول.</p>
+    <div id="msgLogList" class="msg-log"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
     </div>
   </div>
 </dialog>
@@ -372,7 +388,7 @@
   function applyRole() {
     document.body.classList.remove('role-admin', 'role-director', 'role-teacher');
     document.body.classList.add('role-' + role);
-    ['settingsBtn', 'broadcastBtn', 'exportBtn', 'teachersBtn'].forEach(id => {
+    ['settingsBtn', 'broadcastBtn', 'exportBtn', 'teachersBtn', 'msgLogBtn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.hidden = !canReview();
     });
@@ -774,7 +790,7 @@
       const exp = expiryValue('oneExpiry', 'oneExpiryDate');
       if (exp.error) { UI.toast(exp.error, 'err'); return; }
       try {
-        await DB.addMessage({ childIds: [activeId], body: ta.value, title: 'رسالة من الحضانة', expiresAt: exp.expiresAt, expiresInDays: exp.expiresInDays });
+        await DB.addMessage({ childIds: [activeId], body: ta.value, title: 'رسالة من الحضانة', expiresAt: exp.expiresAt, expiresInDays: exp.expiresInDays, senderName: (settings && settings.director) || '' });
         UI.toast('اترسلت الرسالة', 'ok');
         await openProfile(activeId);
       } catch (err) { UI.toast(err.message, 'err'); }
@@ -901,6 +917,54 @@
     bindExpiryToggle(document.getElementById('bdExpiry'), document.getElementById('bdExpiryDate'));
     document.getElementById('broadcastDialog').showModal();
   });
+  /* سجل الرسائل: عرض كل الرسائل + مسح واحدة */
+  async function renderMessageLog() {
+    const box = document.getElementById('msgLogList');
+    box.innerHTML = '<p class="small muted">بنجيب الرسائل…</p>';
+    let rows = [];
+    try { rows = await DB.listMessages(); }
+    catch (e) { box.innerHTML = '<p class="small muted">' + UI.esc(e.message || 'مش قادر أجيب الرسائل') + '</p>'; return; }
+    if (!rows.length) { box.innerHTML = '<p class="small muted">مفيش رسائل اتبعتت لسه.</p>'; return; }
+    box.innerHTML = rows.map(r => {
+      const when = r.created_at || r.createdAt || '';
+      const title = r.title || 'رسالة من الحضانة';
+      const full = String(r.body || '').replace(/\s+/g, ' ').trim();
+      const first = full.length > 90 ? full.slice(0, 90) + '…' : full;
+      const sender = r.sender_name || r.senderName || (settings && settings.director) || 'الإدارة';
+      const childId = r.child_id || r.childId || null;
+      const target = childId ? 'لطفل واحد' : 'لكل الأهل';
+      const exp = r.expires_at || r.expiresAt || '';
+      const expTxt = exp ? ('لحد ' + UI.fmtDate(exp)) : 'من غير مدة';
+      return '<div class="msg-row" style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee">' +
+        '<div style="min-width:0">' +
+          '<strong style="display:block">' + UI.esc(title) + '</strong>' +
+          '<div class="small muted" style="margin:2px 0">' + UI.esc(first) + '</div>' +
+          '<div class="small muted">' + UI.esc(UI.fmtDate(when)) + ' · ' + UI.esc(sender) + ' · ' + UI.esc(target) + ' · ' + UI.esc(expTxt) + '</div>' +
+        '</div>' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-del-msg="' + UI.esc(r.id) + '">مسح</button>' +
+      '</div>';
+    }).join('');
+  }
+  document.getElementById('msgLogBtn').addEventListener('click', async () => {
+    document.getElementById('msgLogDialog').showModal();
+    await renderMessageLog();
+  });
+  document.getElementById('msgLogList').addEventListener('click', async e => {
+    const btn = e.target.closest('[data-del-msg]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-del-msg');
+    if (!confirm('تمسح الرسالة دي؟ هتختفي من حساب الأهل على طول.')) return;
+    btn.disabled = true;
+    try {
+      await DB.deleteMessage(id);
+      UI.toast('الرسالة اتمسحت', 'ok');
+      await renderMessageLog();
+    } catch (err) {
+      UI.toast(err.message || 'مش قادر أمسح الرسالة', 'err');
+      btn.disabled = false;
+    }
+  });
+
   document.getElementById('bdSend').addEventListener('click', async () => {
     const body = document.getElementById('bdBody');
     const btn = document.getElementById('bdSend');
@@ -911,7 +975,7 @@
     const title = document.getElementById('bdTitleInput').value;
     const txt = body.value;
     try {
-      const res = await DB.addMessage({ body: txt, title: title, expiresAt: exp.expiresAt, expiresInDays: exp.expiresInDays });
+      const res = await DB.addMessage({ body: txt, title: title, expiresAt: exp.expiresAt, expiresInDays: exp.expiresInDays, senderName: (settings && settings.director) || '' });
       /* الرسالة اتحفظت. دلوقتي الإشعار على الموبايلات المشتركة (لو فيه) */
       let pushNote = '';
       try {
