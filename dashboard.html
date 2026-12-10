@@ -69,6 +69,7 @@
       <button class="btn btn-ghost btn-sm" type="button" id="staffBtn" hidden>فريق الحضانة</button>
       <button class="btn btn-ghost btn-sm" type="button" id="teachersBtn" hidden>المعلمات والأطفال</button>
       <button class="btn btn-ghost btn-sm" type="button" id="settingsBtn"><span data-icon="settings"></span> إعدادات الحضانة</button>
+      <button class="btn btn-ghost btn-sm" type="button" id="payReportBtn">تقرير المدفوعات</button>
       <button class="btn btn-ghost btn-sm" type="button" id="msgLogBtn">سجل الرسائل</button>
       <button class="btn btn-navy btn-sm" type="button" id="broadcastBtn"><span data-icon="megaphone"></span> رسالة لكل الأهل</button>
       <button class="btn btn-primary btn-sm" type="button" id="exportBtn"><span data-icon="download"></span> تصدير CSV</button>
@@ -208,6 +209,42 @@
     </div>
     <p class="small muted">كل رسالة اتبعتت لأهل الحضانة، الأحدث الأول. «مسح» بتشيلها من حساب الأهل على طول.</p>
     <div id="msgLogList" class="msg-log"></div>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- تقرير المدفوعات -->
+<dialog id="payReportDialog" aria-labelledby="prTitle">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <h2 id="prTitle">تقرير المدفوعات</h2>
+      <button class="dialog-close" type="button" data-close aria-label="إغلاق">✕</button>
+    </div>
+    <p class="small muted">مين دفع ومين لسه، لشهر واحد. المدفوع = الإيصالات المؤكدة بس.</p>
+    <div class="field" style="max-width:220px">
+      <label for="prMonth">الشهر</label>
+      <input type="month" id="prMonth">
+    </div>
+    <div id="prSummary" class="small" style="margin:6px 0 10px"></div>
+    <div class="table-wrap">
+      <table class="children">
+        <thead><tr>
+          <th scope="col">الطفل</th><th scope="col">المطلوب</th><th scope="col">مدفوع</th>
+          <th scope="col">بانتظار التأكيد</th><th scope="col">الحالة</th><th scope="col"></th>
+        </tr></thead>
+        <tbody id="prBody"></tbody>
+      </table>
+    </div>
+    <div id="prPreview" hidden style="margin-top:12px">
+      <p class="small" style="font-weight:600;margin-bottom:6px">نص التذكير (زي ما هيتبعت بالظبط):</p>
+      <pre id="prText" style="white-space:pre-wrap;background:#f7f7f9;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.9rem;margin:0 0 10px;font-family:inherit"></pre>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" type="button" id="prCancel">إلغاء</button>
+        <button class="btn btn-primary" type="button" id="prSend">إرسال التذكير</button>
+      </div>
+    </div>
     <div class="dialog-actions">
       <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
     </div>
@@ -388,7 +425,7 @@
   function applyRole() {
     document.body.classList.remove('role-admin', 'role-director', 'role-teacher');
     document.body.classList.add('role-' + role);
-    ['settingsBtn', 'broadcastBtn', 'exportBtn', 'teachersBtn', 'msgLogBtn'].forEach(id => {
+    ['settingsBtn', 'broadcastBtn', 'exportBtn', 'teachersBtn', 'msgLogBtn', 'payReportBtn'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.hidden = !canReview();
     });
@@ -1044,6 +1081,159 @@
     } catch (err) {
       UI.toast(err.message || 'مش قادر أحفظ التعيين', 'err');
       sel.disabled = false;
+    }
+  });
+
+  /* ---------------------------- تقرير المدفوعات ---------------------------- */
+  const PAY_STATUS = { paid: 'مدفوع', partial: 'دفع جزء', pending: 'بانتظار التأكيد', unpaid: 'متأخر' };
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                     'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  function monthLabel(period) {
+    const p = String(period || '').split('-');
+    const m = Number(p[1]);
+    return (AR_MONTHS[m - 1] || p[1] || '') + ' ' + (p[0] || '');
+  }
+
+  function currentPeriod() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  function moneyOf(v) { return Number(v || 0); }
+
+  let payReport = { period: '', rows: [] };
+
+  async function buildPayReport(period) {
+    const kids = await DB.listChildren({});
+    const pays = await DB.listPayments();
+    const byChild = {};
+    (pays || []).forEach(p => {
+      if (String(p.period || '') !== period) return;
+      const id = p.child_id || p.childId;
+      if (!id) return;
+      byChild[id] = byChild[id] || { confirmed: 0, pending: 0 };
+      const amt = moneyOf(p.amount);
+      if (p.status === 'confirmed') byChild[id].confirmed += amt;
+      else if (p.status === 'pending') byChild[id].pending += amt;
+    });
+    return (kids || []).map(c => {
+      const due = moneyOf(c.monthlyTotal);
+      const hit = byChild[c.id] || { confirmed: 0, pending: 0 };
+      const state = hit.confirmed >= due && due > 0 ? 'paid'
+        : hit.confirmed > 0 ? 'partial'
+        : hit.pending > 0 ? 'pending' : 'unpaid';
+      return { child: c, due: due, paid: hit.confirmed, pending: hit.pending, state: state };
+    }).sort((a, b) => (a.state === 'paid') - (b.state === 'paid') || String(a.child.childName).localeCompare(String(b.child.childName), 'ar'));
+  }
+
+  function renderPayReport() {
+    const body = document.getElementById('prBody');
+    const sum = document.getElementById('prSummary');
+    const rows = payReport.rows;
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="6" class="muted">مفيش أطفال مسجلين لسه.</td></tr>';
+      sum.textContent = '';
+      return;
+    }
+    const totalDue = rows.reduce((a, r) => a + r.due, 0);
+    const totalPaid = rows.reduce((a, r) => a + r.paid, 0);
+    const unpaidCount = rows.filter(r => r.state !== 'paid').length;
+    sum.innerHTML = 'الشهر: <strong>' + UI.esc(monthLabel(payReport.period)) + '</strong> — المطلوب ' +
+      totalDue + ' جنيه، اتحصل ' + totalPaid + ' جنيه، فاضل ' + Math.max(0, totalDue - totalPaid) +
+      ' جنيه. لسه ' + unpaidCount + ' طفل.';
+    body.innerHTML = rows.map(r => {
+      const c = r.child;
+      const canRemind = r.state !== 'paid';
+      return '<tr>' +
+        '<td>' + UI.esc(c.childName) + '<div class="small muted">' + UI.esc(c.parentName || '') + '</div></td>' +
+        '<td>' + r.due + '</td>' +
+        '<td>' + r.paid + '</td>' +
+        '<td>' + (r.pending || '—') + '</td>' +
+        '<td>' + PAY_STATUS[r.state] + '</td>' +
+        '<td>' + (canRemind
+          ? '<button class="btn btn-ghost btn-sm" type="button" data-remind="' + UI.esc(c.id) + '">تذكير</button>'
+          : '') + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function reminderText(r) {
+    const c = r.child;
+    const left = Math.max(0, r.due - r.paid);
+    return 'مرحبًا ' + (c.parentName || '') + '،\n' +
+      'فاضل مصروفات شهر ' + monthLabel(payReport.period) + ' لـ' + c.childName + ': ' +
+      'المطلوب ' + r.due + ' جنيه، المدفوع ' + r.paid + ' جنيه' +
+      (left ? '، والفاضل ' + left + ' جنيه' : '') + '.\n' +
+      'لو حوّلت، ارفع صورة الإيصال من حسابك في الحضانة، وهنأكدها في نفس اليوم.\n' +
+      'شكرًا — ' + ((settings && settings.name) || 'الحضانة');
+  }
+
+  async function openPayReport() {
+    const dlg = document.getElementById('payReportDialog');
+    const monthEl = document.getElementById('prMonth');
+    if (!monthEl.value) monthEl.value = currentPeriod();
+    document.getElementById('prPreview').hidden = true;
+    payReport.period = monthEl.value;
+    payReport.rows = await buildPayReport(payReport.period);
+    renderPayReport();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  document.getElementById('payReportBtn').addEventListener('click', async () => {
+    try { await openPayReport(); } catch (err) { UI.toast(err.message, 'err'); }
+  });
+
+  document.getElementById('prMonth').addEventListener('change', async (e) => {
+    payReport.period = e.target.value || currentPeriod();
+    document.getElementById('prPreview').hidden = true;
+    payReport.rows = await buildPayReport(payReport.period);
+    renderPayReport();
+  });
+
+  let pendingReminder = null;
+
+  document.getElementById('prBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remind]');
+    if (!btn) return;
+    const row = payReport.rows.find(r => String(r.child.id) === btn.getAttribute('data-remind'));
+    if (!row) return;
+    pendingReminder = row;
+    document.getElementById('prText').textContent = reminderText(row);
+    document.getElementById('prPreview').hidden = false;
+    document.getElementById('prText').scrollIntoView({ block: 'center' });
+  });
+
+  document.getElementById('prCancel').addEventListener('click', () => {
+    pendingReminder = null;
+    document.getElementById('prPreview').hidden = true;
+  });
+
+  document.getElementById('prSend').addEventListener('click', async () => {
+    if (!pendingReminder) return;
+    const btn = document.getElementById('prSend');
+    btn.disabled = true;
+    btn.textContent = 'بنبعت…';
+    try {
+      const body = reminderText(pendingReminder);
+      await DB.addMessage({
+        childIds: [pendingReminder.child.id],
+        title: 'تذكير بالمصروفات',
+        body: body,
+        expiresAt: null,
+        expiresInDays: null,
+        senderName: (settings && settings.director) || ''
+      });
+      UI.toast('التذكير اتبعت لـ' + pendingReminder.child.childName, 'ok');
+      pendingReminder = null;
+      document.getElementById('prPreview').hidden = true;
+      payReport.rows = await buildPayReport(payReport.period);
+      renderPayReport();
+    } catch (err) {
+      UI.toast(err.message || 'التذكير ماتبعتش', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'إرسال التذكير';
     }
   });
 
