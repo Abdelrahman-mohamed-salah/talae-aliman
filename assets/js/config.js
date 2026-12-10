@@ -16,5 +16,14 @@
 window.SUPABASE_CONFIG = {
   url: 'https://poxwvigcttakuurnfsog.supabase.co',
   key: 'sb_publishable_ii5J8YoTk4ktytNhWwj21Q_DQPlOKug',
-  mode: 'auto'
+  mode: 'auto',
+
+  /* حماية التسجيل من الروبوتات (اختياري).
+     سيبها فاضية = مفيش CAPTCHA خالص.
+     لما تتفعّل في سوبا بيز (Authentication → Attack Protection)، حط هنا
+     الـ Site Key بتاع Cloudflare Turnstile. المفتاح ده عام وعادي يتحط في المتصفح،
+     لكن الـ Secret Key بيتحط في سوبا بيز بس وممنوع يتحط هنا. */
+  captcha: {
+    siteKey: ''
+  }
 };
