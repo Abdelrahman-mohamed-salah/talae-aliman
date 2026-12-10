@@ -401,7 +401,72 @@ const UI = (function () {
     });
   }
 
+  /* ------------------ شريط الجلسة: لوحة الإدارة / حسابي / خروج ------------------
+     الجهاز بيفتكر مين داخل: لو فيه جلسة، بنحط في القائمة رابط صفحته
+     («لوحة الإدارة» للفريق أو «حسابي» لولي الأمر) وبنحوّل «دخول» لـ«خروج».
+     ولو فتح الموقع من الأول وهو داخل، بيروح على صفحته على طول. */
+  async function sessionNav() {
+    if (!DB.isCloud) return;
+    let session = null;
+    try { session = DB.adminSession(); } catch (e) { session = null; }
+    if (!session) return;
+
+    const cfg = window.SUPABASE_CONFIG || {};
+    const base = String(cfg.url || '').replace(/\/+$/, '');
+    let role = null;
+    try {
+      const t = await DB.adminAccessToken();
+      if (!t) return;
+      const res = await fetch(base + '/rest/v1/rpc/nursery_my_role', {
+        method: 'POST',
+        headers: { apikey: cfg.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' },
+        body: '{}'
+      });
+      if (!res.ok) return;
+      const raw = await res.text();
+      try { role = raw ? JSON.parse(raw) : null; } catch (e) { role = null; }
+    } catch (e) { return; }
+
+    const staff = role === 'admin' || role === 'director' || role === 'teacher';
+    const here = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const params = new URLSearchParams(location.search);
+    const home = staff ? 'dashboard.html' : 'parent.html';
+
+    /* فتح الموقع وهو داخل خلاص: على طول على صفحته (من غير ما نعطّل التسجيل) */
+    if ((here === 'index.html' || here === 'home.html') && !params.has('new') && !params.has('add') && !params.has('demo')) {
+      location.replace(home);
+      return;
+    }
+
+    $$('.nav').forEach(nav => {
+      if (nav.querySelector('[data-session-link]')) return;
+      const link = document.createElement('a');
+      link.href = home;
+      link.setAttribute('data-session-link', '1');
+      link.textContent = staff ? 'لوحة الإدارة' : 'حسابي';
+      if (here === home) link.setAttribute('aria-current', 'page');
+
+      const out = document.createElement('a');
+      out.href = '#';
+      out.setAttribute('data-session-out', '1');
+      out.textContent = 'خروج';
+      out.addEventListener('click', ev => { ev.preventDefault(); signOutNow(); });
+
+      const login = $$('a[href="login.html"]', nav).pop();
+      if (login) { nav.insertBefore(link, login); nav.replaceChild(out, login); }
+      else { nav.appendChild(link); nav.appendChild(out); }
+    });
+  }
+
+  /* خروج: بنمسح الجلسة من الجهاز (الحساب واللوحة) وبنسيب الصفحة العامة */
+  function signOutNow() {
+    try { if (window.Account && Account.signOut) Account.signOut(); } catch (e) {}
+    try { if (DB.adminSignOut) DB.adminSignOut(); } catch (e) {}
+    location.replace('home.html');
+  }
+
   async function bootShell() {
+    sessionNav().catch(() => {});
     hydrateIcons();
     markActiveNav();
     initNavToggle();
@@ -464,7 +529,7 @@ const UI = (function () {
     toast, compressImage, avatarHtml,
     applyMode, dataUrlToBlob, monthLabel, methodLabel,
     waLink, telLink, mapsLink, isEgyptMobile, cleanNumber, copyText,
-    applySettings, bootShell, markActiveNav,
+    applySettings, bootShell, sessionNav, signOutNow, markActiveNav,
     setError, clearError, clearAllErrors, showSummary
   };
 })();
