@@ -228,6 +228,7 @@
       </fieldset>
 
       <div class="btn-row" style="margin-top:20px">
+        <div id="signupCaptcha" class="captcha-box" hidden></div>
         <button class="btn btn-primary" type="submit" style="flex:1 1 220px">تسجيل الطلب</button>
         <a class="btn btn-ghost" href="home.html">إلغاء</a>
       </div>
@@ -597,6 +598,8 @@
     return problems;
   }
 
+  Account.captchaMount('signupCaptcha');
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     UI.clearAllErrors(form);
@@ -644,7 +647,7 @@
       const emailValue = document.getElementById('parentEmail').value.trim().toLowerCase();
       const passValue = document.getElementById('parentPass').value;
 
-      const signup = await Account.signUp(emailValue, passValue);
+      const signup = await Account.signUp(emailValue, passValue, 'signupCaptcha');
       if (signup.alreadyExists || signup.needsConfirm) {
         /* مفيش حساب مكرر: بنحفظ الطلب ونكمّله بعد ما يدخل بحسابه */
         try { localStorage.setItem('talae_pending_child', JSON.stringify(payload)); } catch (e) {}
@@ -664,6 +667,7 @@
         ' — ولي الأمر: ' + savedChild.parentName;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
+      Account.captchaReset('signupCaptcha');
       UI.toast(err.message || 'حصلت مشكلة في الحفظ.', 'err');
     } finally {
       submitBtn.disabled = false;
