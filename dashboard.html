@@ -247,6 +247,8 @@
     </div>
     <div class="dialog-actions">
       <button class="btn btn-ghost" type="button" id="prFeeMsg">رسالة المصروفات لكل الأهل</button>
+      <button class="btn btn-ghost" type="button" id="prRemindAll">تذكير كل اللي عليهم</button>
+      <button class="btn btn-ghost" type="button" id="prDigest">ملخص الأسبوع لكل طفل</button>
       <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
     </div>
   </div>
@@ -1229,11 +1231,38 @@
   document.getElementById('prCancel').addEventListener('click', () => {
     pendingReminder = null;
     pendingFee = null;
+    pendingAll = null;
     document.getElementById('prPreview').hidden = true;
   });
 
   document.getElementById('prSend').addEventListener('click', async () => {
-    if (!pendingReminder && !pendingFee) return;
+    if (!pendingReminder && !pendingFee && !pendingAll) return;
+    if (pendingAll) {
+      const btn0 = document.getElementById('prSend');
+      const list0 = pendingAll;
+      btn0.disabled = true;
+      btn0.textContent = 'بنبعت…';
+      let sent = 0, failed = 0;
+      for (const r of list0) {
+        try {
+          await DB.addMessage({
+            childIds: [r.child.id],
+            title: 'تذكير بالمصروفات',
+            body: reminderText(r),
+            expiresAt: null,
+            expiresInDays: null,
+            senderName: (settings && settings.director) || ''
+          });
+          sent++;
+        } catch (e) { failed++; }
+      }
+      pendingAll = null;
+      document.getElementById('prPreview').hidden = true;
+      btn0.disabled = false;
+      btn0.textContent = 'إرسال التذكير';
+      UI.toast('اتبعت ' + sent + ' تذكير' + (failed ? ' وفشل ' + failed : ''), failed ? 'err' : 'ok');
+      return;
+    }
     const btn = document.getElementById('prSend');
     const wasFee = !!pendingFee;
     btn.disabled = true;
@@ -1309,6 +1338,111 @@
     pendingReminder = null;
     document.getElementById('prText').textContent = pendingFee.body;
     document.getElementById('prSend').textContent = 'إرسال لكل الأهل';
+    document.getElementById('prPreview').hidden = false;
+    document.getElementById('prText').scrollIntoView({ block: 'center' });
+  });
+
+  /* ---------------------------- ملخص الأسبوع ---------------------------- */
+  function weekStart() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - 6);
+    return d;
+  }
+
+  function shortDay(iso) { return String(iso || '').slice(0, 10); }
+
+  async function buildDigests() {
+    const att = await DB.listAttendance();
+    const from = shortDay(weekStart().toISOString());
+    const to = shortDay(new Date().toISOString());
+    const rows = payReport.rows.slice();
+    const out = [];
+    for (const r of rows) {
+      const c = r.child;
+      const mine = (att || []).filter(a => String(a.child_id || a.childId) === String(c.id) && shortDay(a.day) >= from);
+      const present = mine.filter(a => a.status === 'present').length;
+      const absent = mine.filter(a => a.status === 'absent').length;
+      let notes = [];
+      try { notes = (await Account.notes(c.id)).filter(n => n.status === 'approved' && shortDay(n.day) >= from); } catch (e) { notes = []; }
+      const left = Math.max(0, r.due - r.paid);
+      const lines = [];
+      lines.push('مرحبًا ' + (c.parentName || '') + '،');
+      lines.push('ملخص أسبوع ' + c.childName + ' من ' + from.slice(5) + ' لـ' + to.slice(5) + ':');
+      lines.push('الحضور: ' + present + ' يوم' + (absent ? ' — والغياب ' + absent + ' يوم' : '') + '.');
+      lines.push('المصروفات: ' + PAY_STATUS[r.state] + ' — المطلوب ' + r.due + ' جنيه، المدفوع ' + r.paid + ' جنيه' +
+        (left ? '، والفاضل ' + left + ' جنيه' : '') + '.');
+      if (notes.length) {
+        lines.push('ملاحظات الحضانة:');
+        notes.forEach(n => lines.push('- ' + String(n.body || '').replace(/\s+/g, ' ').slice(0, 300)));
+      }
+      lines.push('شكرًا — ' + ((settings && settings.name) || 'الحضانة'));
+      out.push({ row: r, text: lines.join('\n'), notesCount: notes.length, present: present });
+    }
+    return out;
+  }
+
+  async function openDigest() {
+    const dlg = document.getElementById('digestDialog');
+    const box = document.getElementById('dgList');
+    box.innerHTML = '<p class="small muted">بنجهز الملخص…</p>';
+    if (!dlg.open) dlg.showModal();
+    try {
+      const list = await buildDigests();
+      if (!list.length) { box.innerHTML = '<p class="small muted">مفيش أطفال مسجلين.</p>'; return; }
+      box.innerHTML = list.map(d =>
+        '<div class="card" style="margin-bottom:12px">' +
+          '<div class="small muted" style="margin-bottom:6px">' + UI.esc(d.row.child.childName) +
+          (d.notesCount ? ' — ' + d.notesCount + ' ملاحظة موافق عليها' : '') + '</div>' +
+          '<pre class="pr-text" style="white-space:pre-wrap;margin:0 0 8px">' + UI.esc(d.text) + '</pre>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-digest="' + UI.esc(d.row.child.id) + '">إرسال</button>' +
+        '</div>').join('');
+      box.querySelectorAll('[data-digest]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-digest');
+          const item = list.filter(x => String(x.row.child.id) === String(id))[0];
+          if (!item) return;
+          btn.disabled = true;
+          btn.textContent = 'بنبعت…';
+          try {
+            await DB.addMessage({
+              childIds: [id],
+              title: 'ملخص الأسبوع',
+              body: item.text,
+              expiresAt: null,
+              expiresInDays: null,
+              senderName: (settings && settings.director) || ''
+            });
+            UI.toast('الملخص اتبعت لـ' + item.row.child.childName, 'ok');
+            btn.textContent = 'اتبعت ✓';
+          } catch (err) {
+            UI.toast(err.message || 'الملخص ماتبعتش', 'err');
+            btn.disabled = false;
+            btn.textContent = 'إرسال';
+          }
+        });
+      });
+    } catch (err) {
+      box.innerHTML = '<p class="small muted">' + UI.esc(err.message || 'حصل خطأ') + '</p>';
+    }
+  }
+
+  document.getElementById('prDigest').addEventListener('click', openDigest);
+
+  /* تذكير كل اللي عليهم (ملهمش إيصال أو لسه ما اتأكدوش) */
+  let pendingAll = null;
+
+  document.getElementById('prRemindAll').addEventListener('click', () => {
+    const owing = payReport.rows.filter(r => r.state !== 'paid');
+    if (!owing.length) { UI.toast('كل المصروفات متسدة الشهر ده', 'ok'); return; }
+    pendingAll = owing;
+    pendingReminder = null;
+    pendingFee = null;
+    const first = owing[0];
+    document.getElementById('prText').textContent =
+      'هيتبعت تذكير لـ ' + owing.length + ' ولي أمر. النص لكل واحد بالاسم والمبلغ بتاعه، وأول واحد كده:\n\n' +
+      reminderText(first);
+    document.getElementById('prSend').textContent = 'إرسال ' + owing.length + ' تذكير';
     document.getElementById('prPreview').hidden = false;
     document.getElementById('prText').scrollIntoView({ block: 'center' });
   });
@@ -1597,5 +1731,13 @@
   });
 })();
 </script>
+<dialog class="dialog" id="digestDialog">
+  <h3>ملخص الأسبوع لكل طفل</h3>
+  <p class="small muted" style="margin-top:0">النص ده هو اللي هيوصل لولي الأمر بالظبط. مفيش إرسال تلقائي — كل زرار «إرسال» بيبعت لطفل واحد بس.</p>
+  <div id="dgList"></div>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-close>إغلاق</button>
+  </div>
+</dialog>
 </body>
 </html>
