@@ -56,6 +56,7 @@
           <div class="error-msg" role="alert"></div>
         </div>
         <div class="error-summary" role="alert" aria-live="assertive" id="loginMsg"></div>
+        <div id="loginCaptcha" class="captcha-box" hidden></div>
         <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
       </form>
 
@@ -79,6 +80,7 @@
           <input type="email" id="fgEmail" dir="ltr" style="text-align:start" autocomplete="username">
           <div class="error-msg" role="alert"></div>
         </div>
+        <div id="forgotCaptcha" class="captcha-box" hidden></div>
         <button class="btn btn-primary btn-block" type="submit">ابعتلي الرابط</button>
       </form>
       <p class="small muted" style="margin-top:12px">
@@ -188,6 +190,8 @@
     try { await go(); return; } catch (e) {}
   }
 
+  Account.captchaMount('loginCaptcha');
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
     msg.textContent = '';
@@ -201,13 +205,14 @@
     btn.textContent = 'بندخل…';
     msg.textContent = '';
     try {
-      await Account.signIn(emailEl.value, passEl.value);
+      await Account.signIn(emailEl.value, passEl.value, 'loginCaptcha');
       passEl.value = '';
       await go();
     } catch (err) {
       msg.textContent = err.message || 'مش قادر أسجل الدخول. جرّب تاني.';
       btn.disabled = false;
       btn.textContent = 'دخول';
+      Account.captchaReset('loginCaptcha');
     }
   });
 
@@ -219,6 +224,7 @@
     if (!card.hidden) {
       document.getElementById('fgEmail').value = emailEl.value.trim();
       document.getElementById('fgEmail').focus();
+      Account.captchaMount('forgotCaptcha');
     }
   });
 
@@ -231,11 +237,12 @@
     const b = f.querySelector('button[type="submit"]');
     b.disabled = true;
     try {
-      await Account.recover(el.value);
+      await Account.recover(el.value, 'forgotCaptcha');
       document.getElementById('forgotCard').hidden = true;
       UI.toast('لو الإيميل ده مسجل عندنا، هيوصلك رابط على الإيميل', 'ok');
     } catch (err) {
       UI.toast(err.message || 'مش قادر أبعت الرابط دلوقتي', 'err');
+      Account.captchaReset('forgotCaptcha');
     } finally {
       b.disabled = false;
     }
