@@ -24,6 +24,6 @@ window.SUPABASE_CONFIG = {
      الـ Site Key بتاع Cloudflare Turnstile. المفتاح ده عام وعادي يتحط في المتصفح،
      لكن الـ Secret Key بيتحط في سوبا بيز بس وممنوع يتحط هنا. */
   captcha: {
-    siteKey: ''
+    siteKey: '0x4AAAAAAGpnQoyzkk7zgHav'
   }
 };
