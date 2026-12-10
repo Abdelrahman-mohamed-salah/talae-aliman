@@ -416,6 +416,16 @@ const DB = (function () {
       return { count: ids ? ids.length : state.children.length };
     }
 
+    async function listPayments() {
+      const state = load();
+      return (state.payments || []).slice();
+    }
+
+    async function listAttendance() {
+      const state = load();
+      return (state.attendance || []).slice();
+    }
+
     async function listMessages() {
       const state = load();
       return (state.announcements || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -510,6 +520,7 @@ const DB = (function () {
     return {
       getSettings, saveSettings, createChild, listChildren, getChild, findChildByPhoneAndRef,
       setStatus, setPayment, submitPayment, reviewPayment, addMessage, listMessages, deleteMessage, markMessagesRead,
+      listPayments, listAttendance,
       getStats, seedDemo, clearAll, deleteChild
     };
   })();
@@ -924,6 +935,17 @@ const DB = (function () {
       return { count: (all || []).length };
     }
 
+    /* ---------- تقرير المدفوعات والتصدير ---------- */
+    async function listPayments() {
+      const rows = await adminCall('/rest/v1/nursery_payments?select=*&order=uploaded_at.desc&limit=2000');
+      return Array.isArray(rows) ? rows : [];
+    }
+
+    async function listAttendance() {
+      const rows = await adminCall('/rest/v1/nursery_attendance?select=*&order=day.desc&limit=3000');
+      return Array.isArray(rows) ? rows : [];
+    }
+
     /* ---------- سجل الرسائل ---------- */
     async function listMessages() {
       const rows = await adminCall('/rest/v1/nursery_announcements?select=*&order=created_at.desc&limit=300');
@@ -948,6 +970,7 @@ const DB = (function () {
     return {
       getSettings, saveSettings, createChild, listChildren, getChild, findChildByPhoneAndRef,
       setStatus, setPayment, submitPayment, reviewPayment, addMessage, listMessages, deleteMessage, markMessagesRead,
+      listPayments, listAttendance,
       getStats, uploadFile, signedUrl, adminSignIn, adminSignOut, adminSession, deleteChild, adminToken
     };
   })();
@@ -1013,6 +1036,8 @@ const DB = (function () {
     markMessagesRead: (p, r) => (CLOUD ? Cloud.markMessagesRead(p, r) : Local.markMessagesRead(p, r)),
     listMessages: () => (CLOUD ? Cloud.listMessages() : Local.listMessages()),
     deleteMessage: (id) => (CLOUD ? Cloud.deleteMessage(id) : Local.deleteMessage(id)),
+    listPayments: () => (CLOUD ? Cloud.listPayments() : Local.listPayments()),
+    listAttendance: () => (CLOUD ? Cloud.listAttendance() : Local.listAttendance()),
     deleteChild: (id) => (CLOUD ? Cloud.deleteChild(id) : Local.deleteChild(id)),
     getStats: () => (CLOUD ? Cloud.getStats() : Local.getStats()),
 
