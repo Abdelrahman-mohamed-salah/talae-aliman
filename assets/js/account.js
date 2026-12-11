@@ -71,8 +71,11 @@ window.Account = (function () {
   function captchaToken(elId) {
     if (!captchaOn()) return '';
     try {
-      if (!window.turnstile || captchaWidgets[elId] == null) return '';
-      return window.turnstile.getResponse(captchaWidgets[elId]) || '';
+      if (!window.turnstile) return '';
+      var t = '';
+      if (captchaWidgets[elId] != null) t = window.turnstile.getResponse(captchaWidgets[elId]) || '';
+      if (!t) t = window.turnstile.getResponse() || '';
+      return t;
     } catch (e) { return ''; }
   }
 
@@ -247,7 +250,7 @@ window.Account = (function () {
         method: 'POST',
         headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify(captchaTok
-          ? { email: e, password: String(password), captcha_token: captchaTok }
+          ? { email: e, password: String(password), gotrue_meta_security: { captcha_token: captchaTok } }
           : { email: e, password: String(password) })
       });
     } catch (err) {
@@ -287,7 +290,7 @@ window.Account = (function () {
 
     var d = await request('/auth/v1/token?grant_type=password', {
       method: 'POST', json: captchaTok
-        ? { email: e, password: String(password), captcha_token: captchaTok }
+        ? { email: e, password: String(password), gotrue_meta_security: { captcha_token: captchaTok } }
         : { email: e, password: String(password) }
     });
     writeAuth(sessionFrom(d, e));
@@ -397,7 +400,7 @@ window.Account = (function () {
     var e = text(email).toLowerCase();
     if (!e) throw new Error('اكتب الإيميل.');
     if (!CLOUD) return true;
-    await request('/auth/v1/recover', { method: 'POST', json: captchaTok ? { email: e, captcha_token: captchaTok } : { email: e } });
+    await request('/auth/v1/recover', { method: 'POST', json: captchaTok ? { email: e, gotrue_meta_security: { captcha_token: captchaTok } } : { email: e } });
     return true;
   }
 
